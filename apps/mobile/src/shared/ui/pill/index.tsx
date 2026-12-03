@@ -40,5 +40,5 @@ export function Pill({ tone, label }: PillProps) {
 const styles = StyleSheet.create({
   line: { flexDirection: 'row' },
   // 3 + 16 de linha + 3: os 22 do kit, crescendo com a fonte do sistema.
-  pill: { paddingHorizontal: 8, paddingVertical: 3 },
+  pill: { flexShrink: 1, paddingHorizontal: 8, paddingVertical: 3 },
 });
