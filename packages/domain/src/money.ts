@@ -15,7 +15,9 @@ export class Money {
   private constructor(
     readonly amountMinor: number,
     readonly currency: CurrencyCode,
-  ) {}
+  ) {
+    Object.freeze(this);
+  }
 
   static of(amountMinor: number, currency: CurrencyCode): Money {
     // As mensagens não trazem o valor: erro pode parar em log, e valor financeiro não.
@@ -56,9 +58,15 @@ export class Money {
 /**
  * Formata o valor para exibição com a moeda do próprio valor.
  * As casas decimais vêm do `Intl` (2 para BRL, 0 para JPY), nunca de uma constante.
+ * O valor vai ao `Intl` como texto decimal exato: dividir por 100 em ponto flutuante
+ * erra o último centavo em valores muito altos.
  */
 export function formatMoney(money: Money, locale: string): string {
   const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency: money.currency });
   const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-  return formatter.format(money.amountMinor / 10 ** fractionDigits);
+  const digits = String(Math.abs(money.amountMinor)).padStart(fractionDigits + 1, '0');
+  const cut = digits.length - fractionDigits;
+  const sign = money.amountMinor < 0 ? '-' : '';
+  const fraction = fractionDigits > 0 ? `.${digits.slice(cut)}` : '';
+  return formatter.format(`${sign}${digits.slice(0, cut)}${fraction}` as `${number}`);
 }

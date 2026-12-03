@@ -48,6 +48,13 @@ describe('Money', () => {
     expect(total.equals(Money.of(60, 'BRL'))).toBe(true);
   });
 
+  it('é imutável também em tempo de execução', () => {
+    const money = Money.of(100, 'BRL');
+
+    expect(() => Object.assign(money, { amountMinor: 999 })).toThrow(TypeError);
+    expect(money.amountMinor).toBe(100);
+  });
+
   it('recusa soma e subtração entre moedas diferentes', () => {
     const reais = Money.of(100, 'BRL');
     const dollars = Money.of(100, 'USD');
@@ -72,13 +79,22 @@ describe('Money', () => {
 
 describe('formatMoney', () => {
   // O Intl separa o símbolo do número com espaço não separável (U+00A0).
-  const nbsp = ' ';
+  const nbsp = String.fromCharCode(0xa0);
 
   it('formata em pt-BR com a moeda do valor', () => {
     expect(formatMoney(Money.of(123456, 'BRL'), 'pt-BR')).toBe(`R$${nbsp}1.234,56`);
     expect(formatMoney(Money.of(5, 'BRL'), 'pt-BR')).toBe(`R$${nbsp}0,05`);
     expect(formatMoney(Money.of(-1990, 'BRL'), 'pt-BR')).toBe(`-R$${nbsp}19,90`);
     expect(formatMoney(Money.of(123456, 'USD'), 'pt-BR')).toBe(`US$${nbsp}1.234,56`);
+  });
+
+  it('não perde o último centavo em valores muito altos', () => {
+    expect(formatMoney(Money.of(8000000000000001, 'BRL'), 'pt-BR')).toBe(
+      `R$${nbsp}80.000.000.000.000,01`,
+    );
+    expect(formatMoney(Money.of(-Number.MAX_SAFE_INTEGER, 'BRL'), 'pt-BR')).toBe(
+      `-R$${nbsp}90.071.992.547.409,91`,
+    );
   });
 
   it('usa as casas decimais da moeda, não duas fixas', () => {
