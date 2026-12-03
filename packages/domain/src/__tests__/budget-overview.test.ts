@@ -141,4 +141,30 @@ describe('budgetOverview', () => {
     expect(result).toMatchObject({ total: undefined, dailyAllowance: undefined, byCategory: {} });
     expect(result.spent.amountMinor).toBe(10000);
   });
+
+  it('aguenta id de categoria igual a nome do protótipo e ignora fatura de outro espaço', () => {
+    const odd: Transaction = {
+      ...base,
+      id: 't-9',
+      kind: 'expense',
+      amount: brl(100),
+      categoryId: 'constructor',
+    };
+    const foreign: Invoice = { ...invoices[1]!, id: 'i-dez', workspaceId: 'w-2' };
+    const result = overview({
+      budget: { ...budget, byCategory: { constructor: brl(100), toString: brl(50) } },
+      transactions: [...transactions, odd],
+      invoices: [...invoices, foreign],
+    });
+    expect(result.byCategory['constructor']?.state).toBe('at_limit');
+    expect(result.byCategory['toString']?.state).toBe('normal');
+    expect(result.spent.amountMinor).toBe(10100);
+  });
+
+  it('usa o percentual de aviso informado e recusa mês ou data fora do formato', () => {
+    expect(overview({ warningPercent: 81 }).byCategory['c-mercado']?.state).toBe('normal');
+    expect(() => overview({ budget: { ...budget, id: '2026-13' } })).toThrow(RangeError);
+    expect(() => overview({ budget: { ...budget, id: '2026-1' } })).toThrow(RangeError);
+    expect(() => overview({ today: '22/12/2026' })).toThrow(RangeError);
+  });
 });
