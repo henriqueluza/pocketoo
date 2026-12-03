@@ -89,7 +89,20 @@ Regras para features novas:
 - Nunca chame `recordError`, `log`, `setAttribute` ou `setUserId` do Crashlytics diretamente com dados de lançamento ou da usuária. Erro não tratado já passa pelo filtro, e não há motivo para relatar mais que isso.
 - O app não tem analytics: `@react-native-firebase/analytics` fica fora do autolinking (`expo.autolinking.exclude` no `apps/mobile/package.json`; ele só existe como peer dependency do remote-config) e a permissão `com.google.android.gms.permission.AD_ID` é bloqueada em `android.blockedPermissions` no `app.config.ts`. Não remova nenhum dos dois. Para conferir: `npx expo-modules-autolinking react-native-config --platform android`.
 
-Risco residual: rejeição de promise não tratada. O manipulador do RN Firebase depende do `promise/setimmediate/rejection-tracking`, que não é acionado com Hermes (Promise nativa). Se o motor JavaScript mudar, reveja este ponto. O App Check não faz parte desta entrega (Issue #123).
+Risco residual: rejeição de promise não tratada. O manipulador do RN Firebase depende do `promise/setimmediate/rejection-tracking`, que não é acionado com Hermes (Promise nativa). Se o motor JavaScript mudar, reveja este ponto.
+
+### App Check
+
+`iniciarAppCheck()` (`src/shared/lib/firebase/appCheck.ts`) roda no `app/_layout.tsx` e escolhe o provedor pelo build:
+
+- Builds de release (`staging` e `production`, com `__DEV__` falso): Play Integrity.
+- Desenvolvimento (`__DEV__`): provedor `debug`.
+
+O token de depuração nunca passa pelo JS nem entra no repositório. Sem token configurado, o SDK nativo gera um e o escreve no logcat (procure `DebugAppCheckProvider` ou `Enter this debug secret into the allow list`). Se preferir um token fixo, defina `FIREBASE_APP_CHECK_DEBUG_TOKEN` no ambiente local antes do build Android (`.env*` já é ignorado pelo git); ele só vale em build depurável.
+
+Registre o token no console do Firebase: App Check → Apps → menu do app Android → Gerenciar tokens de depuração. Faça isso **só no projeto `pocketoo-staging`, nunca em `pocketoo-prod`**.
+
+Para os builds de release, o app precisa estar registrado no Play Integrity no mesmo console, com o SHA-256 do certificado de assinatura. É um passo humano e depende do `android.package` (Issues #2 e #53). Ligar a imposição (enforcement) do App Check em cada serviço também é decisão no console, fora do código.
 
 ## Composition root
 

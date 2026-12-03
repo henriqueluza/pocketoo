@@ -3,6 +3,8 @@ import { iniciarCrashlytics } from '..';
 import { MENSAGEM_REMOVIDA, semDadosPessoais } from '../filtroDeErros';
 
 jest.mock('@react-native-firebase/crashlytics', () => ({ getCrashlytics: jest.fn() }));
+// O índice também exporta o App Check, cujo módulo nativo não existe no Jest.
+jest.mock('../appCheck', () => ({ iniciarAppCheck: jest.fn() }));
 
 const PESSOAIS = ['1.234,56', '1234.56', 'Mercado do Zé', 'ana.souza@exemplo.com', 'Ana Souza'];
 const MENSAGEM = 'Falha ao salvar R$ 1.234,56 "Mercado do Zé" de Ana Souza <ana.souza@exemplo.com>';
