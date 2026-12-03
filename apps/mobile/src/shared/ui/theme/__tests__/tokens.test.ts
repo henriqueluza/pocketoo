@@ -6,8 +6,12 @@ const doc = readFileSync(
   resolve(__dirname, '../../../../../../../docs/design/pocketoo.md'),
   'utf8',
 );
-const section = doc.split('## Tokens lidos do Figma (v1')[1]!.split('### Cor')[1]!.split('###')[0]!;
+const figma = doc.split('## Tokens lidos do Figma (v1')[1]!;
+const part = (title: string) => figma.split(`### ${title}`)[1]!.split('###')[0]!;
+const section = part('Cor');
 const hexes = (text = '') => text.match(/#[0-9A-F]{6}/g) ?? [];
+
+const MODES = ['personal', 'business'] as const;
 
 function documented(mode: ThemeMode) {
   const colors: Record<string, string> = {};
@@ -19,12 +23,41 @@ function documented(mode: ThemeMode) {
   return colors;
 }
 
-const MODES = ['personal', 'business'] as const;
-
 it.each(MODES)('o modo %s tem todas as cores do documento, com os mesmos valores', (mode) => {
   expect(themes[mode].color).toEqual(documented(mode));
   const categories = section.split('\n').find((line) => line.startsWith('Categorias'));
   expect(Object.values(themes[mode].category)).toEqual(hexes(categories));
+});
+
+const decimal = (text: string) => Number(text.replace(',', '.').replace('−', '-'));
+
+function documentedType(mode: ThemeMode) {
+  const styles: Record<string, object> = {};
+  for (const row of part('Tipografia')
+    .split('\n')
+    .filter((line) => line.startsWith('| `'))) {
+    const [, names, size, weight, usage] = row.split('|') as string[];
+    const [fontSize, lineHeight, letterSpacing] = size!.match(/−?\d+(,\d+)?/g)!.map(decimal);
+    const rounded = weight!.includes('arredondada');
+    const [first, second] = weight!.match(/[4-7]00/g)!;
+    const altWeight = second && !rounded ? second : usage!.match(/links em (\d00)/)?.[1];
+    const cents = usage!.match(/centavos em ([\d,]+) \/ (\d00)/);
+    const style = {
+      fontSize,
+      lineHeight,
+      fontWeight: rounded && mode === 'business' ? '600' : first,
+      family: rounded && mode === 'personal' ? 'rounded' : 'text',
+      ...(letterSpacing && { letterSpacing }),
+      ...(altWeight && { altWeight }),
+      ...(cents && { cents: { fontSize: decimal(cents[1]!), fontWeight: cents[2] } }),
+    };
+    names!.match(/\w+/g)!.forEach((name) => (styles[name] = style));
+  }
+  return styles;
+}
+
+it.each(MODES)('o modo %s tem a tipografia do documento', (mode) => {
+  expect(themes[mode].type).toEqual(documentedType(mode));
 });
 
 function luminance(hex: string) {

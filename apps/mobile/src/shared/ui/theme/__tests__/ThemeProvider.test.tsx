@@ -39,6 +39,20 @@ it('trocar o modo troca o acento sem remontar a tela', async () => {
   expect(onMount).toHaveBeenCalledTimes(1);
 });
 
+it('trocar o modo troca o estilo dos títulos de seção sem remontar a tela', async () => {
+  const onMount = jest.fn();
+  function Title() {
+    const { tokens, setMode } = useTheme();
+    const { family, fontWeight } = tokens.type.section;
+    useEffect(onMount, []);
+    return <Text onPress={() => setMode('business')}>{`${family} ${fontWeight}`}</Text>;
+  }
+  await render(<Title />, { wrapper: ThemeProvider });
+  await fireEvent.press(screen.getByText('rounded 700'));
+  expect(screen.getByText('text 600')).toBeOnTheScreen();
+  expect(onMount).toHaveBeenCalledTimes(1);
+});
+
 it('aceita o modo inicial', async () => {
   await render(
     <ThemeProvider initialMode="business">
