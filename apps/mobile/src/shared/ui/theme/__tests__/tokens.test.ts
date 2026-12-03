@@ -75,8 +75,7 @@ it.each(MODES)('o modo %s tem a tipografia do documento', (mode) => {
   expect(themes[mode].type).toEqual(documentedType(mode));
 });
 
-// Pedir `tabular-nums` só tem efeito se o arquivo da fonte traz o recurso OpenType `tnum`.
-// A Nunito não o traz porque os algarismos dela já têm largura única.
+// `tabular-nums` depende do recurso `tnum`. A Nunito não o traz: os algarismos já são tabulares.
 it.each(['400Regular', '500Medium', '600SemiBold', '700Bold'])('a Inter %s tem tnum', (weight) => {
   const pkg = dirname(require.resolve('@expo-google-fonts/inter/package.json'));
   expect(readFileSync(resolve(pkg, weight, `Inter_${weight}.ttf`)).includes('tnum')).toBe(true);

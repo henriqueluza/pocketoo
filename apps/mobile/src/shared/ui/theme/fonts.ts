@@ -13,7 +13,6 @@ export const fontFiles = {
   Inter_700Bold,
   Nunito_700Bold,
 };
-
 export type FontName = keyof typeof fontFiles;
 
 /** `true` quando o app pode desenhar. Se o carregamento falha, segue com a fonte do sistema. */

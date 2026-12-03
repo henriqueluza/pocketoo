@@ -127,6 +127,7 @@ const { tokens } = useTheme();
 ```
 
 Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e com a lista "Forma e espaço" dessa seção, e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, um estilo de texto ou uma medida, atualize o documento e o código juntos.
+
 ### Container de dependências (`src/shared/container`)
 
 É por onde uma tela ou um hook recebe a implementação de uma porta (repositório, relógio, cliente das Functions) sem importar o SDK.
