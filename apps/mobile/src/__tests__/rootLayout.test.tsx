@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import RootLayout from '../../app/_layout';
 import { createToken, useDependency } from '@/shared/container';
 import { useTheme } from '@/shared/ui/theme';
+import { i18n } from '@/shared/lib/i18n';
 
 // A rota filha (o que o <Slot /> renderiza) usa os três providers do layout raiz.
 function ChildRoute() {
@@ -19,6 +20,7 @@ function ChildRouteWithDependency() {
 
 const mockSlot = jest.fn();
 jest.mock('expo-router', () => ({ Slot: () => mockSlot() }));
+jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
 
 it('monta i18n em pt-BR e tema no modo Pessoal em volta das rotas', async () => {
   mockSlot.mockReturnValue(<ChildRoute />);
@@ -26,7 +28,11 @@ it('monta i18n em pt-BR e tema no modo Pessoal em volta das rotas', async () => 
   expect(screen.getByText('Pocketoo no modo personal')).toBeOnTheScreen();
 });
 
-it('monta o container: a rota chega nele, e ele ainda não tem dependência registrada', async () => {
+it('carrega os módulos das features ao montar o layout', () => {
+  expect(i18n.hasResourceBundle('pt-BR', 'planos')).toBe(true);
+});
+
+it('monta o container: a rota chega nele, e chave sem registro falha', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   mockSlot.mockReturnValue(<ChildRouteWithDependency />);
   await expect(render(<RootLayout />)).rejects.toThrow('Dependência não registrada: Unregistered');
