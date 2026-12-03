@@ -116,7 +116,7 @@ Os tokens ficam em `src/shared/ui/theme/theme.ts`, com o mesmo formato (`ThemeTo
 
 - `tokens.color`: cores comuns mais o grupo de acento do modo (`accent`, `accentSoft`, `accentInk`, `onAccentMuted`).
 - `tokens.category`: cor de cada categoria (`home`, `market`, `restaurants`, `transport`, `subscriptions`, `leisure`, `health`, `events`, `shopping`, `other`), igual nos dois modos.
-- `tokens.type`: estilos de texto da tabela "Tipografia" (`amountXL`, `section`, `body`, `caption` etc.), cada um um `TextToken` de `typography.ts` com `fontSize`, `lineHeight`, `fontWeight`, `family` e, quando o estilo pede, `altWeight`, `letterSpacing` e `cents`. `family` é o papel da fonte (`'text'` ou `'rounded'`), não um nome de arquivo: os títulos usam `'rounded'` 700 no Pessoal e `'text'` 600 na Empresa.
+- `tokens.type`: estilos de texto da tabela "Tipografia" (`amountXL`, `section`, `body`, `caption` etc.), cada um um `TextToken` de `typography.ts` com `fontSize`, `lineHeight`, `fontWeight`, `family`, `fontFamily`, `fontVariant` (algarismos tabulares) e, quando o estilo pede, `altWeight`, `altFontFamily`, `letterSpacing` e `cents` (com `fontFamily` próprio). `family` é o papel da fonte (`'text'` ou `'rounded'`) e `fontFamily` é o arquivo desse papel no peso do estilo: os títulos usam Nunito 700 (`'rounded'`) no Pessoal e Inter 600 (`'text'`) na Empresa. Ao usar o segundo peso, aplique `altFontFamily` junto. Os arquivos são carregados no layout raiz por `useAppFonts()` (`fonts.ts`); as rotas só desenham com as fontes prontas e, se o carregamento falhar, o app abre com a fonte do sistema ([ADR-0002](docs/architecture/pocketoo/ADR-0002-fontes.md)).
 - Forma e espaço (`shape.ts`): `tokens.radius`, `tokens.height`, `tokens.space`, `tokens.card` (contorno e preenchimento), `tokens.icon` (tamanho e traço) e `tokens.touchTarget` (alvo de toque mínimo). Entre os modos, só `radius.card` muda (20 no Pessoal, 16 na Empresa).
 
 ```tsx
@@ -126,8 +126,7 @@ const { tokens } = useTheme();
 </View>;
 ```
 
-Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e com a lista "Forma e espaço" dessa seção, e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, um estilo de texto ou uma medida, atualize o documento e o código juntos. Os arquivos das fontes entram na #120.
-
+Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e com a lista "Forma e espaço" dessa seção, e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, um estilo de texto ou uma medida, atualize o documento e o código juntos.
 ### Container de dependências (`src/shared/container`)
 
 É por onde uma tela ou um hook recebe a implementação de uma porta (repositório, relógio, cliente das Functions) sem importar o SDK.
