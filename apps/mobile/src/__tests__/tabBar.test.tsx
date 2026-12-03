@@ -1,7 +1,10 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import TabsLayout from '../../app/(tabs)/_layout';
 import RootLayout from '../../app/_layout';
 import { emptyScreen } from '@/shared/ui/screen';
+import { themes } from '@/shared/ui/theme';
 
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
 jest.mock('@/shared/lib/firebase', () => ({ iniciarCrashlytics: jest.fn() }));
@@ -52,4 +55,21 @@ it('o botão central abre o registro de gasto', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Registrar gasto' }));
   expect(app.getPathname()).toBe('/transactions/new');
   expect(screen.getByRole('heading', { name: 'tela de registro' })).toBeOnTheScreen();
+});
+
+it('a barra não tem cor literal e pinta com os tokens do tema', async () => {
+  const source = readFileSync(resolve(__dirname, '../shared/ui/navigation/TabBar.tsx'), 'utf8');
+  expect(source).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+
+  await open();
+  const { color } = themes.personal;
+  expect(screen.getByRole('tab', { name: 'Início' }).parent).toHaveStyle({
+    backgroundColor: color.bg,
+    borderTopColor: color.navBorder,
+  });
+  expect(screen.getByRole('button', { name: 'Registrar gasto' })).toHaveStyle({
+    backgroundColor: color.accent,
+  });
+  expect(screen.getByText('Início')).toHaveStyle({ color: color.text });
+  expect(screen.getByText('Mais')).toHaveStyle({ color: color.muted });
 });

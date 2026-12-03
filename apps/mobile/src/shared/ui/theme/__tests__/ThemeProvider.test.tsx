@@ -53,6 +53,19 @@ it('trocar o modo troca o estilo dos títulos de seção sem remontar a tela', a
   expect(onMount).toHaveBeenCalledTimes(1);
 });
 
+it('trocar o modo troca o raio de cartão sem remontar a tela', async () => {
+  const onMount = jest.fn();
+  function Card() {
+    const { tokens, setMode } = useTheme();
+    useEffect(onMount, []);
+    return <Text onPress={() => setMode('business')}>{`raio ${tokens.radius.card}`}</Text>;
+  }
+  await render(<Card />, { wrapper: ThemeProvider });
+  await fireEvent.press(screen.getByText('raio 20'));
+  expect(screen.getByText('raio 16')).toBeOnTheScreen();
+  expect(onMount).toHaveBeenCalledTimes(1);
+});
+
 it('aceita o modo inicial', async () => {
   await render(
     <ThemeProvider initialMode="business">

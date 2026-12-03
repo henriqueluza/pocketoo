@@ -60,6 +60,49 @@ it.each(MODES)('o modo %s tem a tipografia do documento', (mode) => {
   expect(themes[mode].type).toEqual(documentedType(mode));
 });
 
+function documentedShape(mode: ThemeMode) {
+  const lines = part('Forma e espaço').split('\n');
+  // Na linha que começa com `start`, lê o número escrito depois de cada rótulo.
+  const read = (start: string, labels: Record<string, string>) => {
+    const line = lines.find((text) => text.startsWith(`- ${start}`))!;
+    const entries = Object.entries(labels).map(([name, label]) => {
+      return [name, Number(line.match(new RegExp(`${label} ?(\\d+)`))?.[1])];
+    });
+    return Object.fromEntries(entries);
+  };
+  const card = mode === 'personal' ? 'cartão' : '\\(Pessoal\\) e';
+  return {
+    radius: read('Raios', {
+      ...{ card, entry: 'registro e opção', option: 'registro e opção', notice: 'aviso' },
+      ...{ tile: 'de categoria', tileSmall: 'de categoria \\d+ \\(', field: 'de formulário' },
+      ...{ checkbox: 'checkbox', full: 'barras', bubble: 'balão', bubbleTail: 'esquerdo em' },
+    }),
+    height: read('Alturas', {
+      ...{ header: 'cabeçalho', toggle: 'toggle', toggleSegment: 'segmento' },
+      ...{ button: 'botão principal', buttonSmall: 'botão pequeno', formField: 'de formulário' },
+      ...{ fieldRow: 'linha de campo', entryRow: 'de lançamento', limitRow: 'linha de limite' },
+      ...{ entryRowCompact: 'de lançamento \\d+ \\(', progressBar: 'de progresso' },
+      ...{ quizStep: 'do quiz', tabBar: 'barra inferior', registerButton: 'central de' },
+      registerRaise: 'elevado',
+    }),
+    space: read('Tela', {
+      ...{ screenMargin: 'margem lateral', block: 'lateral \\d+;', formSection: 'blocos \\(' },
+    }),
+    card: read('Cartão', { borderWidth: 'contorno de', padding: 'preenchimento interno' }),
+    icon: read('Ícones', {
+      size: 'redondas,',
+      fieldArrow: 'redondas, \\d+ \\(',
+      strokeWidth: 'de',
+    }),
+    touchTarget: read('Alvo', { min: 'mínimo de' }).min,
+  };
+}
+
+it.each(MODES)('o modo %s tem raios, alturas e espaçamento do documento', (mode) => {
+  const { radius, height, space, card, icon, touchTarget } = themes[mode];
+  expect({ radius, height, space, card, icon, touchTarget }).toEqual(documentedShape(mode));
+});
+
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((start) => {
     const value = parseInt(hex.slice(start, start + 2), 16) / 255;
