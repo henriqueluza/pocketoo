@@ -104,6 +104,7 @@ Os tokens ficam em `src/shared/ui/theme/theme.ts`, com o mesmo formato (`ThemeTo
 - `tokens.color`: cores comuns mais o grupo de acento do modo (`accent`, `accentSoft`, `accentInk`, `onAccentMuted`).
 - `tokens.category`: cor de cada categoria (`home`, `market`, `restaurants`, `transport`, `subscriptions`, `leisure`, `health`, `events`, `shopping`, `other`), igual nos dois modos.
 - `tokens.type`: estilos de texto da tabela "Tipografia" (`amountXL`, `section`, `body`, `caption` etc.), cada um um `TextToken` de `typography.ts` com `fontSize`, `lineHeight`, `fontWeight`, `family` e, quando o estilo pede, `altWeight`, `letterSpacing` e `cents`. `family` é o papel da fonte (`'text'` ou `'rounded'`), não um nome de arquivo: os títulos usam `'rounded'` 700 no Pessoal e `'text'` 600 na Empresa.
+- Forma e espaço (`shape.ts`): `tokens.radius`, `tokens.height`, `tokens.space`, `tokens.card` (contorno e preenchimento), `tokens.icon` (tamanho e traço) e `tokens.touchTarget` (alvo de toque mínimo). Entre os modos, só `radius.card` muda (20 no Pessoal, 16 na Empresa).
 
 ```tsx
 const { tokens } = useTheme();
@@ -112,7 +113,7 @@ const { tokens } = useTheme();
 </View>;
 ```
 
-Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor ou um estilo de texto, atualize o documento e o código juntos. Raios, alturas e espaçamento ainda não são tokens (continuações da #6), os arquivos das fontes entram na #120, e a barra inferior segue com cores em constantes locais.
+Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e com a lista "Forma e espaço" dessa seção, e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, um estilo de texto ou uma medida, atualize o documento e o código juntos. Os arquivos das fontes entram na #120.
 
 ### Container de dependências (`src/shared/container`)
 
@@ -176,7 +177,7 @@ export default emptyScreen('Ajuda');
 
 A Issue de cada tela substitui o próprio arquivo de rota. O nome escrito direto no arquivo é uma exceção provisória à regra de i18n, que vale só para as rotas vazias. `src/__tests__/routes.test.tsx` guarda o caminho da rota de cada número do README: trocar o conteúdo do arquivo não mexe no teste; só renomear ou apagar a rota exige atualizar a lista dele.
 
-O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e as cores são constantes locais até a Issue #6. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
+O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e as cores vêm de `useTheme().tokens.color`. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
 
