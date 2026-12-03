@@ -39,17 +39,22 @@ it('trocar o modo troca o acento sem remontar a tela', async () => {
   expect(onMount).toHaveBeenCalledTimes(1);
 });
 
-it('trocar o modo troca o estilo dos títulos de seção sem remontar a tela', async () => {
+it('trocar o modo troca a fonte dos títulos de seção sem remontar a tela', async () => {
   const onMount = jest.fn();
   function Title() {
     const { tokens, setMode } = useTheme();
-    const { family, fontWeight } = tokens.type.section;
     useEffect(onMount, []);
-    return <Text onPress={() => setMode('business')}>{`${family} ${fontWeight}`}</Text>;
+    return (
+      <Text style={tokens.type.section} onPress={() => setMode('business')}>
+        Seção
+      </Text>
+    );
   }
   await render(<Title />, { wrapper: ThemeProvider });
-  await fireEvent.press(screen.getByText('rounded 700'));
-  expect(screen.getByText('text 600')).toBeOnTheScreen();
+  const tabular = { fontVariant: ['tabular-nums' as const] };
+  expect(screen.getByText('Seção')).toHaveStyle({ fontFamily: 'Nunito_700Bold', ...tabular });
+  await fireEvent.press(screen.getByText('Seção'));
+  expect(screen.getByText('Seção')).toHaveStyle({ fontFamily: 'Inter_600SemiBold', ...tabular });
   expect(onMount).toHaveBeenCalledTimes(1);
 });
 

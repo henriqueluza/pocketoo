@@ -143,7 +143,9 @@ Exceção de contraste conhecida: `placeholder` não atinge AA para texto (4,5:1
 
 ### Tipografia
 
-Figma: SF Pro (texto e números) e SF Pro Rounded (títulos do modo Pessoal). **No Android o app usa Inter**; a família arredondada dos títulos do modo Pessoal é decidida na Issue do tema (candidata: Nunito 700) e registrada aqui. No modo Empresa os títulos usam a família de texto em 600.
+Figma: SF Pro (texto e números) e SF Pro Rounded (títulos do modo Pessoal). **No Android o app usa Inter** e, nos títulos do modo Pessoal, **Nunito 700** (decidida na Issue #120; ambas sob licença OFL, ver [ADR-0002](../architecture/pocketoo/ADR-0002-fontes.md)). No modo Empresa os títulos usam a família de texto em 600.
+
+Arquivos carregados com `expo-font` (pacotes `@expo-google-fonts/inter` e `@expo-google-fonts/nunito`), um por peso: `Inter_400Regular`, `Inter_500Medium`, `Inter_600SemiBold`, `Inter_700Bold` e `Nunito_700Bold`. Os tokens trazem `fontFamily` com o arquivo do peso e `fontVariant: ['tabular-nums']`. Se o carregamento falhar, o app abre com a fonte do sistema.
 
 | Estilo | Tamanho / altura | Peso | Uso |
 |---|---|---|---|
@@ -163,7 +165,7 @@ Figma: SF Pro (texto e números) e SF Pro Rounded (títulos do modo Pessoal). **
 | `caption` | 13 / 18 | 400 `muted` | segunda linha das linhas |
 | `pill`, `tab` | 12 / 16 | 600 (aba ativa 700) | pílulas e barra inferior |
 
-Todo número usa algarismos tabulares; valores em listas alinham à direita. Dinheiro sempre com `Intl.NumberFormat("pt-BR", {style:"currency", currency})`.
+Todo número usa algarismos tabulares (recurso `tnum` na Inter; na Nunito os algarismos já têm largura única); valores em listas alinham à direita. Dinheiro sempre com `Intl.NumberFormat("pt-BR", {style:"currency", currency})`.
 
 ### Forma e espaço
 

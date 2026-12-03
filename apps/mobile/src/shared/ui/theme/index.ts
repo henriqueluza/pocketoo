@@ -1,3 +1,4 @@
+export { useAppFonts } from './fonts';
 export { themes } from './theme';
 export type { ThemeMode, ThemeTokens } from './theme';
 export type { TextToken } from './typography';
