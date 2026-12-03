@@ -1,17 +1,27 @@
-import path from 'node:path';
-import { act } from '@testing-library/react-native';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import TabsLayout from '../../app/(tabs)/_layout';
+import RootLayout from '../../app/_layout';
+import { emptyScreen } from '@/shared/ui/screen';
 
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
 
-const appDir = path.resolve(__dirname, '../../app');
-const open = (initialUrl = '/') => renderRouter(appDir, { initialUrl });
+// Layouts reais e telas de mentira: a barra não depende do conteúdo que as features vão criar.
+const app = {
+  _layout: RootLayout,
+  '(tabs)/_layout': TabsLayout,
+  '(tabs)/index': emptyScreen('tela inicial'),
+  '(tabs)/cards': emptyScreen('tela cards'),
+  '(tabs)/summaries': emptyScreen('tela summaries'),
+  '(tabs)/more': emptyScreen('tela more'),
+  'transactions/new': emptyScreen('tela de registro'),
+};
+const open = (initialUrl = '/') => renderRouter(app, { initialUrl });
 
 const TABS = [
-  ['Início', '/', 'Início — Pessoal'],
-  ['Cartões', '/cards', 'Cartões e contas'],
-  ['Resumos', '/summaries', 'Resumo da semana'],
-  ['Mais', '/more', 'Mais'],
+  ['Início', '/', 'tela inicial'],
+  ['Cartões', '/cards', 'tela cards'],
+  ['Resumos', '/summaries', 'tela summaries'],
+  ['Mais', '/more', 'tela more'],
 ] as const;
 
 it('mostra 4 abas, na ordem do design, com o botão central no meio', async () => {
@@ -40,5 +50,5 @@ it('o botão central abre o registro de gasto', async () => {
   const app = await open();
   await fireEvent.press(screen.getByRole('button', { name: 'Registrar gasto' }));
   expect(app.getPathname()).toBe('/transactions/new');
-  expect(screen.getByRole('heading', { name: 'Registrar gasto' })).toBeOnTheScreen();
+  expect(screen.getByRole('heading', { name: 'tela de registro' })).toBeOnTheScreen();
 });

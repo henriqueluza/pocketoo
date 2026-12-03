@@ -81,7 +81,7 @@ O build nativo ainda depende de `android.package`, que fica para as Issues #2 e 
 
 ## Composition root
 
-O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de todas as rotas, nesta ordem: i18n, container de dependências e tema. O código deles fica em `apps/mobile/src/shared/`, e cada um tem um ponto de extensão.
+O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de todas as rotas, nesta ordem: i18n, container de dependências e tema. Dentro deles, as rotas ficam em um `Stack` sem cabeçalho. O código dos providers fica em `apps/mobile/src/shared/`, e cada um tem um ponto de extensão.
 
 ### Tema (`src/shared/ui/theme`)
 
@@ -137,7 +137,21 @@ export const register: DependencyModule = () => {};
 
 O layout raiz encontra o arquivo por `apps/mobile/featureContext.ts` (`require.context` do Metro) e o carrega com `loadModules`; um `register.ts` sem o export `register` lança erro com o caminho do arquivo. `src/__tests__/features.test.ts` cobra a convenção: toda pasta em `src/features/` precisa ter `register.ts`, `locales/pt-BR.json` e o namespace com o próprio nome.
 
-Já existem as pastas das features do ADR-0001 (`auth`, `workspaces`, `transactions`, `cards`, `recurring`, `debts`, `limits`, `quick-entry`, `onboarding`, `summaries`, `import`, `settings`) e `planos`, todas com módulo de registro vazio e sem textos. As rotas e a barra inferior chegam na Issue #91.
+Já existem as pastas das features do ADR-0001 (`auth`, `workspaces`, `transactions`, `cards`, `recurring`, `debts`, `limits`, `quick-entry`, `onboarding`, `summaries`, `import`, `settings`) e `planos`, todas com módulo de registro vazio e sem textos.
+
+### Rotas e barra inferior
+
+`apps/mobile/app/` tem uma rota para cada uma das 53 telas de `docs/design/telas/README.md`. Enquanto a tela não é construída, o arquivo só mostra o nome dela:
+
+```ts
+import { emptyScreen } from '@/shared/ui/screen';
+
+export default emptyScreen('Ajuda');
+```
+
+A Issue de cada tela substitui o próprio arquivo de rota. O nome escrito direto no arquivo é uma exceção provisória à regra de i18n, que vale só para as rotas vazias. `src/__tests__/routes.test.tsx` guarda o caminho da rota de cada número do README: trocar o conteúdo do arquivo não mexe no teste; só renomear ou apagar a rota exige atualizar a lista dele.
+
+O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e as cores são constantes locais até a Issue #6. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
 

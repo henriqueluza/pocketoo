@@ -22,9 +22,10 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
   const { mode } = useTheme();
 
   const items = TABS.map(({ route, label, Icon }) => {
-    const index = state.routes.findIndex(({ name }) => name === route);
-    const { key } = state.routes[index];
-    const selected = state.index === index;
+    const target = state.routes.find(({ name }) => name === route);
+    if (!target) return null;
+    const { key } = target;
+    const selected = state.routes[state.index] === target;
     const color = selected ? COLORS.text : COLORS.muted;
     const onPress = () => {
       const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
