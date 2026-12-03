@@ -79,6 +79,17 @@ O `google-services.json` identifica o projeto e traz uma chave de API restrita a
 
 O build nativo ainda depende de `android.package`, que fica para as Issues #2 e #53.
 
+### Crashlytics e privacidade
+
+Os dados financeiros da usuária não podem sair do aparelho em relatos de erro. O `iniciarCrashlytics()` (`apps/mobile/src/shared/lib/firebase`) é chamado no `_layout.tsx` e coloca um filtro na frente do manipulador global de erros do Crashlytics. O relato leva só o tipo do erro, o código do Firebase (ex.: `firestore/permission-denied`) e os quadros da pilha; a mensagem do erro nunca é enviada. O filtro só é instalado quando a coleta está ligada (em desenvolvimento ela fica desligada).
+
+Regras para features novas:
+
+- Nunca chame `recordError`, `log`, `setAttribute` ou `setUserId` do Crashlytics diretamente com dados de lançamento ou da usuária. Erro não tratado já passa pelo filtro, e não há motivo para relatar mais que isso.
+- O app não tem analytics: `@react-native-firebase/analytics` fica fora do autolinking (`expo.autolinking.exclude` no `apps/mobile/package.json`; ele só existe como peer dependency do remote-config) e a permissão `com.google.android.gms.permission.AD_ID` é bloqueada em `android.blockedPermissions` no `app.config.ts`. Não remova nenhum dos dois. Para conferir: `npx expo-modules-autolinking react-native-config --platform android`.
+
+Risco residual: rejeição de promise não tratada. O manipulador do RN Firebase depende do `promise/setimmediate/rejection-tracking`, que não é acionado com Hermes (Promise nativa). Se o motor JavaScript mudar, reveja este ponto. O App Check não faz parte desta entrega (Issue #123).
+
 ## Composition root
 
 O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de todas as rotas, nesta ordem: i18n, container de dependências e tema. Dentro deles, as rotas ficam em um `Stack` sem cabeçalho. O código dos providers fica em `apps/mobile/src/shared/`, e cada um tem um ponto de extensão.
