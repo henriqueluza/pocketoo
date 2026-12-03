@@ -31,11 +31,14 @@ it('trocar o modo troca o acento sem remontar a tela', async () => {
   function Accent() {
     const { tokens, setMode } = useTheme();
     useEffect(onMount, []);
-    return <Text onPress={() => setMode('business')}>{tokens.color.accent}</Text>;
+    const { accent, accentSoft, accentInk } = tokens.color;
+    return (
+      <Text onPress={() => setMode('business')}>{`${accent} ${accentSoft} ${accentInk}`}</Text>
+    );
   }
   await render(<Accent />, { wrapper: ThemeProvider });
-  await fireEvent.press(screen.getByText('#B83A63'));
-  expect(screen.getByText('#1F6F68')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('#B83A63 #FCE4EC #7A1F3F'));
+  expect(screen.getByText('#1F6F68 #DDF1EE #0E3F3A')).toBeOnTheScreen();
   expect(onMount).toHaveBeenCalledTimes(1);
 });
 
