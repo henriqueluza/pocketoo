@@ -36,7 +36,11 @@ const config: ExpoConfig = {
   scheme: 'pocketoo',
   version: '0.1.0',
   orientation: 'portrait',
-  android: { googleServicesFile: resolveGoogleServicesFile(process.env, __dirname) },
+  android: {
+    googleServicesFile: resolveGoogleServicesFile(process.env, __dirname),
+    // Política de privacidade: sem analytics nem identificador de publicidade (Issue #4).
+    blockedPermissions: ['com.google.android.gms.permission.AD_ID'],
+  },
   plugins: [
     'expo-router',
     'expo-secure-store',

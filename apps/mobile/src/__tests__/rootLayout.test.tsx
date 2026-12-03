@@ -5,6 +5,7 @@ import RootLayout from '../../app/_layout';
 import { createToken, useDependency } from '@/shared/container';
 import { useTheme } from '@/shared/ui/theme';
 import { i18n } from '@/shared/lib/i18n';
+import { iniciarFirebase } from '@/shared/lib/firebase';
 
 // A rota filha (o que o <Stack /> renderiza) usa os três providers do layout raiz.
 function ChildRoute() {
@@ -21,11 +22,16 @@ function ChildRouteWithDependency() {
 const mockSlot = jest.fn();
 jest.mock('expo-router', () => ({ Stack: () => mockSlot() }));
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
+jest.mock('@/shared/lib/firebase', () => ({ iniciarFirebase: jest.fn() }));
 
 it('monta i18n em pt-BR e tema no modo Pessoal em volta das rotas', async () => {
   mockSlot.mockReturnValue(<ChildRoute />);
   await render(<RootLayout />);
   expect(screen.getByText('Pocketoo no modo personal')).toBeOnTheScreen();
+});
+
+it('liga o Firebase (App Check e Crashlytics) uma vez ao carregar', () => {
+  expect(iniciarFirebase).toHaveBeenCalledTimes(1);
 });
 
 it('carrega os módulos das features ao montar o layout', () => {

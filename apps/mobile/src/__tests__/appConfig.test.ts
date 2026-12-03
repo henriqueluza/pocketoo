@@ -33,3 +33,20 @@ describe('resolveGoogleServicesFile', () => {
     );
   });
 });
+
+describe('sem analytics nem identificador de publicidade', () => {
+  it('bloqueia a permissão AD_ID no manifesto', () => {
+    expect(config.android?.blockedPermissions).toContain('com.google.android.gms.permission.AD_ID');
+  });
+
+  it('não depende do Google Analytics e o tira do autolinking', () => {
+    // O `@react-native-firebase/remote-config` traz o analytics como peer dependency; sem a
+    // exclusão, o módulo nativo entraria no build e coletaria dados sozinho.
+    const pacote = jest.requireActual<{
+      dependencies: Record<string, string>;
+      expo: { autolinking: { exclude: string[] } };
+    }>('../../package.json');
+    expect(Object.keys(pacote.dependencies).filter((d) => /analytics/i.test(d))).toEqual([]);
+    expect(pacote.expo.autolinking.exclude).toContain('@react-native-firebase/analytics');
+  });
+});
