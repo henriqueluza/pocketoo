@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { themes, type ThemeMode, type ThemeTokens } from '..';
 
 const doc = readFileSync(
@@ -31,6 +31,14 @@ it.each(MODES)('o modo %s tem todas as cores do documento, com os mesmos valores
 
 const decimal = (text: string) => Number(text.replace(',', '.').replace('−', '-'));
 
+// "papel_peso" → nome do arquivo, lido da lista de arquivos do documento.
+const files = Object.fromEntries(
+  [...part('Tipografia').matchAll(/`((Inter|Nunito)_(\d00)\w+)`/g)].map(([, name, font, w]) => [
+    `${font === 'Inter' ? 'text' : 'rounded'}_${w}`,
+    name,
+  ]),
+);
+
 function documentedType(mode: ThemeMode) {
   const styles: Record<string, object> = {};
   for (const row of part('Tipografia')
@@ -42,14 +50,21 @@ function documentedType(mode: ThemeMode) {
     const [first, second] = weight!.match(/[4-7]00/g)!;
     const altWeight = second && !rounded ? second : usage!.match(/links em (\d00)/)?.[1];
     const cents = usage!.match(/centavos em ([\d,]+) \/ (\d00)/);
+    const fontWeight = rounded && mode === 'business' ? '600' : first;
+    const family = rounded && mode === 'personal' ? 'rounded' : 'text';
     const style = {
-      fontSize,
-      lineHeight,
-      fontWeight: rounded && mode === 'business' ? '600' : first,
-      family: rounded && mode === 'personal' ? 'rounded' : 'text',
+      ...{ fontSize, lineHeight, fontWeight, family },
+      fontFamily: files[`${family}_${fontWeight}`],
+      fontVariant: ['tabular-nums'],
       ...(letterSpacing && { letterSpacing }),
-      ...(altWeight && { altWeight }),
-      ...(cents && { cents: { fontSize: decimal(cents[1]!), fontWeight: cents[2] } }),
+      ...(altWeight && { altWeight, altFontFamily: files[`${family}_${altWeight}`] }),
+      ...(cents && {
+        cents: {
+          fontSize: decimal(cents[1]!),
+          fontWeight: cents[2],
+          fontFamily: files[`text_${cents[2]}`],
+        },
+      }),
     };
     names!.match(/\w+/g)!.forEach((name) => (styles[name] = style));
   }
@@ -58,6 +73,12 @@ function documentedType(mode: ThemeMode) {
 
 it.each(MODES)('o modo %s tem a tipografia do documento', (mode) => {
   expect(themes[mode].type).toEqual(documentedType(mode));
+});
+
+// `tabular-nums` depende do recurso `tnum`. A Nunito não o traz: os algarismos já são tabulares.
+it.each(['400Regular', '500Medium', '600SemiBold', '700Bold'])('a Inter %s tem tnum', (weight) => {
+  const pkg = dirname(require.resolve('@expo-google-fonts/inter/package.json'));
+  expect(readFileSync(resolve(pkg, weight, `Inter_${weight}.ttf`)).includes('tnum')).toBe(true);
 });
 
 function documentedShape(mode: ThemeMode) {
