@@ -83,6 +83,7 @@ export function assertLedgerAmount(pair: LedgerPair, amount: Money): void {
  */
 export function summarizeLedger(pair: LedgerPair, links: readonly Link[]): LedgerSummary {
   const own = linksOfPair(pair, links);
+  own.forEach((link) => Money.zero(pair.currency).add(link.amount));
   const settled = settledMinorByLink(own);
   const ofKind = (kind: Link['kind']) =>
     own.filter((link) => link.kind === kind).map((link) => link.amount);

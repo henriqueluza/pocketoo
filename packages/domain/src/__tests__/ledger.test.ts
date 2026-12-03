@@ -107,12 +107,11 @@ describe('leitura do livro', () => {
 
   it('abate devolução e aporte do item, soma aportes e deixa a retirada fora do saldo', () => {
     const owed = reimbursable('l-1', P, B, 10_000);
-    const withdrawal: Link = { ...settlement('l-4', owed, 50_000, 'withdrawal') };
     const links = [
       owed,
       settlement('l-2', owed, 2_500, 'reimbursement'),
       settlement('l-3', owed, 1_001, 'capital_contribution'),
-      { ...withdrawal, settlesLinkId: undefined },
+      { ...settlement('l-4', owed, 50_000, 'withdrawal'), settlesLinkId: undefined },
     ];
 
     const summary = summarizeLedger(pair, links);
@@ -134,8 +133,11 @@ describe('leitura do livro', () => {
     const foreign: Link = { ...reimbursable('l-9', P, B, 900), toWorkspaceId: 'w-outro' };
     expect(balanceOf([reimbursable('l-1', P, B, 100), foreign])).toBe(100);
 
-    const inUsd: Link = { ...reimbursable('l-2', P, B, 100), amount: Money.of(100, 'USD') };
-    expect(() => summarizeLedger(pair, [inUsd])).toThrow(CurrencyMismatchError);
+    const owed = reimbursable('l-2', P, B, 100);
+    for (const link of [{ ...owed, id: 'l-3' }, settlement('l-3', owed, 100, 'reimbursement')]) {
+      const inUsd = { ...link, amount: Money.of(100, 'USD') };
+      expect(() => summarizeLedger(pair, [owed, inUsd])).toThrow(CurrencyMismatchError);
+    }
   });
 
   it('propriedade: o saldo é sempre a soma dos itens em aberto, recalculada dos vínculos', () => {
@@ -195,7 +197,9 @@ describe('editar ou excluir o gasto original', () => {
   });
 
   it('com acerto feito, aceita valor até o já acertado e recusa abaixo dele', () => {
-    expect(balanceOf([edit(settled, 4_000), settled[1]].flatMap(linksOf))).toBe(0);
+    const lowered = { type: 'save', link: { ...original, amount: brl(4_000) } };
+    expect(edit(settled, 4_000)).toEqual(lowered);
+    expect(balanceOf([lowered.link, ...settled.slice(1)])).toBe(0);
     expectLedgerError(() => edit(settled, 3_999), 'amount_below_settled');
   });
 
@@ -207,9 +211,3 @@ describe('editar ou excluir o gasto original', () => {
     expectLedgerError(inverted, 'link_has_settlements');
   });
 });
-
-function linksOf(item: LinkChange | Link | undefined): Link[] {
-  if (item === undefined) return [];
-  if ('type' in item) return item.type === 'save' ? [item.link] : [];
-  return [item];
-}
