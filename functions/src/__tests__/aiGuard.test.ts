@@ -4,7 +4,7 @@ import { AI_CALLABLE_OPTIONS, requireAiCaller, runAiCall } from '../aiGuard';
 type Doc = Record<string, unknown>;
 type Ref = { path: string };
 const mockDocs = new Map<string, Doc>();
-const mockFail = { read: false };
+const mockFail = { read: false, write: false };
 const mockWrite = (path: string, data: Record<string, { inc?: number }>) => {
   const doc = { ...mockDocs.get(path) };
   for (const [key, value] of Object.entries(data)) {
@@ -20,14 +20,20 @@ jest.mock('firebase-admin/app', () => ({ getApps: () => [{}], initializeApp: jes
 jest.mock('firebase-admin/firestore', () => ({
   FieldValue: { increment: (inc: number) => ({ inc }) },
   getFirestore: () => ({
-    doc: (path: string) => ({ path }),
+    doc: (path: string) => ({
+      path,
+      set: async (data: Doc) => {
+        if (mockFail.write) throw new Error('offline');
+        mockWrite(path, data as never);
+      },
+    }),
     runTransaction: async (run: (tx: typeof mockTx) => unknown) => {
       if (mockFail.read) throw new Error('offline');
       return run(mockTx);
     },
   }),
 }));
-jest.mock('firebase-functions/logger', () => ({ error: jest.fn() }));
+jest.mock('firebase-functions/logger', () => ({ warn: jest.fn(), error: jest.fn() }));
 jest.mock('firebase-functions/v2/https', () => ({
   HttpsError: jest.fn((code: string, message: string, details?: unknown) =>
     Object.assign(new Error(message), { code, details }),
@@ -35,15 +41,16 @@ jest.mock('firebase-functions/v2/https', () => ({
 }));
 
 const provider = jest.fn(async (maxOutputTokens: number) => ({
+  content: 'gasto secreto',
   maxOutputTokens,
-  usage: { input_tokens: 1000, output_tokens: 200 },
+  usage: { input_tokens: 1000, output_tokens: 200, cache_creation_input_tokens: 100 },
 }));
 const todayPath = (uid: string) => `aiUsage/2026-12/daily/2026-12-10_${uid}`;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-12-10T15:00:00Z') });
   mockDocs.clear();
-  mockFail.read = false;
+  Object.assign(mockFail, { read: false, write: false });
   jest.clearAllMocks();
   process.env.AI_DAILY_CALLS_PER_USER = '2';
 });
@@ -83,4 +90,39 @@ it('falha fechado, sem uid no log, se o contador não puder ser lido ou estiver 
   mockDocs.set(todayPath('u1'), { calls: 'x' });
   await expect(runAiCall('u1', provider)).rejects.toMatchObject({ code: 'resource-exhausted' });
   expect(provider).not.toHaveBeenCalled();
+});
+
+it('conta o consumo pelos tokens da resposta do provedor', async () => {
+  await runAiCall('u1', provider);
+  expect(mockDocs.get('aiUsage/2026-12')).toEqual({
+    costNanoUsd: 1000 * 100 + 100 * 125 + 200 * 500,
+    inputTokens: 1100,
+    outputTokens: 200,
+    calls: 1,
+  });
+});
+
+it('passou do teto mensal: IA desligada com código "siga sem IA" até o mês virar', async () => {
+  mockDocs.set('aiUsage/2026-12', { costNanoUsd: 3e9 });
+  const off = { code: 'failed-precondition', details: { reason: 'ai-unavailable' } };
+  await expect(runAiCall('u1', provider)).rejects.toMatchObject(off);
+  mockDocs.set('aiUsage/2026-12', { costNanoUsd: 'x' });
+  await expect(runAiCall('u1', provider)).rejects.toMatchObject(off);
+  expect(provider).not.toHaveBeenCalled();
+  jest.setSystemTime(new Date('2027-01-01T03:00:00Z')); // meia-noite em São Paulo
+  await expect(runAiCall('u1', provider)).resolves.toBeDefined();
+});
+
+it('nunca põe conteúdo nem uid da usuária no log', async () => {
+  mockFail.write = true;
+  await expect(runAiCall('uid-da-ana', provider)).resolves.toBeDefined();
+  mockDocs.set('aiUsage/2026-12', { costNanoUsd: 3e9 });
+  await expect(runAiCall('uid-da-ana', provider)).rejects.toBeDefined();
+  const logged = JSON.stringify([
+    jest.mocked(logger.error).mock.calls,
+    jest.mocked(logger.warn).mock.calls,
+  ]);
+  expect(logged).toContain('ai_usage_record_failed');
+  expect(logged).toContain('ai_budget_exhausted');
+  expect(logged).not.toMatch(/gasto secreto|uid-da-ana/);
 });
