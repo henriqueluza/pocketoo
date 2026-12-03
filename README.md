@@ -6,7 +6,7 @@ App Android de finanças para uma microempresa de eventos: controla o dinheiro p
 
 | Caminho | O que é |
 |---|---|
-| `apps/mobile` | App `@pocketoo/mobile`: Expo SDK 58 + Expo Router. `app/` contém só rotas; o código fica em `src/` |
+| `apps/mobile` | App `@pocketoo/mobile`: Expo SDK 58 + Expo Router. `app/` contém só rotas; o código fica em `src/`, com uma pasta por feature em `src/features/` |
 | `packages/domain` | `@pocketoo/domain`: TypeScript puro (regras de dinheiro), consumido como fonte pelos outros workspaces |
 | `functions` | `@pocketoo/functions`: Cloud Functions for Firebase 2ª geração, região `southamerica-east1` |
 | `firestore.rules` | Regras do Firestore; por ora negam todo acesso |
@@ -107,26 +107,37 @@ export const register: DependencyModule = (registry) => {
 const clock = useDependency(CLOCK);
 ```
 
-Ponto de extensão: a lista de módulos passada a `createContainer([...])` no layout raiz. O container só resolve o que os módulos registraram: cria cada dependência na primeira vez que ela é pedida e reaproveita a mesma instância depois. A ordem dos módulos não importa. Registrar a mesma chave duas vezes, pedir uma chave sem registro ou fechar um ciclo entre dependências lança erro com o nome da chave.
-
-Convenção para as features, a ser implementada na Issue #90 (hoje a lista do layout raiz está vazia): cada feature exportará o seu módulo em `src/features/<nome>/register.ts` com o nome `register`, e o layout raiz carregará todos de uma vez, sem lista mantida à mão. A chave de uma porta usada por mais de uma feature fica em `src/shared/`, porque uma feature não importa outra. Em teste, monte um container só com os módulos falsos necessários e passe-o a `<ContainerProvider container={...}>`.
+Ponto de extensão: o `register` de cada feature (ver "Adicionar uma feature"). O layout raiz passa todos a `createContainer(loadModules(featureContext))`, sem lista mantida à mão. O container só resolve o que os módulos registraram: cria cada dependência na primeira vez que ela é pedida e reaproveita a mesma instância depois. A ordem dos módulos não importa. Registrar a mesma chave duas vezes, pedir uma chave sem registro ou fechar um ciclo entre dependências lança erro com o nome da chave. A chave de uma porta usada por mais de uma feature fica em `src/shared/`, porque uma feature não importa outra. Em teste, monte um container só com os módulos falsos necessários e passe-o a `<ContainerProvider container={...}>`.
 
 ### i18n (`src/shared/lib/i18n`)
 
 i18next com `pt-BR` como único idioma e os textos embutidos no app. Nos componentes, use `useTranslation()` do `react-i18next`. Texto visível nunca é escrito direto na tela.
 
-Ponto de extensão para textos: os comuns a várias telas vão em `src/shared/lib/i18n/locales/pt-BR/common.json` (namespace padrão). Uma feature acrescenta o próprio namespace com `addNamespace()`, uma única vez (repetir o nome lança erro), no arquivo do seu módulo de registro (convenção da Issue #90):
-
-```ts
-import ptBR from './locales/pt-BR.json';
-
-addNamespace('limites', { 'pt-BR': ptBR });
-// na tela: const { t } = useTranslation('limites');
-```
+Ponto de extensão para textos: os comuns a várias telas vão em `src/shared/lib/i18n/locales/pt-BR/common.json` (namespace padrão). Os de uma feature vão no `locales/pt-BR.json` dela, no namespace com o nome da pasta, acrescentado por `addNamespace()` no `register.ts` (repetir o nome lança erro). Na tela: `const { t } = useTranslation('limits');`.
 
 Ponto de extensão para idiomas: a lista `LANGUAGES` em `src/shared/lib/i18n/i18n.ts`. Com um idioma novo nela, o TypeScript passa a exigir a tradução dele em cada `addNamespace`; a do `common` precisa ser acrescentada à mão em `resources`, no mesmo arquivo, porque o tipo não a cobra. Plurais usam os sufixos do i18next (`_one`, `_other`). Dinheiro não passa pelo i18next: é formatado com `Intl.NumberFormat`.
 
-A estrutura das features chega nas Issues de continuação da #1.
+### Adicionar uma feature
+
+Basta criar a pasta; nenhum arquivo compartilhado é editado.
+
+1. Crie `apps/mobile/src/features/<nome>/locales/pt-BR.json` com os textos da feature (`{}` enquanto não houver nenhum).
+2. Crie `apps/mobile/src/features/<nome>/register.ts`, que acrescenta o namespace com o nome da pasta e exporta `register`:
+
+```ts
+import type { DependencyModule } from '@/shared/container';
+import { addNamespace } from '@/shared/lib/i18n';
+import ptBR from './locales/pt-BR.json';
+
+addNamespace('<nome>', { 'pt-BR': ptBR });
+
+// registre aqui as dependências da feature; sem nenhuma, o corpo fica vazio
+export const register: DependencyModule = () => {};
+```
+
+O layout raiz encontra o arquivo por `apps/mobile/featureContext.ts` (`require.context` do Metro) e o carrega com `loadModules`; um `register.ts` sem o export `register` lança erro com o caminho do arquivo. `src/__tests__/features.test.ts` cobra a convenção: toda pasta em `src/features/` precisa ter `register.ts`, `locales/pt-BR.json` e o namespace com o próprio nome.
+
+Já existem as pastas das features do ADR-0001 (`auth`, `workspaces`, `transactions`, `cards`, `recurring`, `debts`, `limits`, `quick-entry`, `onboarding`, `summaries`, `import`, `settings`) e `planos`, todas com módulo de registro vazio e sem textos. As rotas e a barra inferior chegam na Issue #91.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
 
