@@ -1,0 +1,1 @@
+export { iniciarAppCheck } from './appCheck';
