@@ -1,17 +1,14 @@
 import { spawnSync } from 'node:child_process';
 import { join, relative } from 'node:path';
 
-// Roda o ESLint real, com o eslint.config.mjs da raiz, sobre uma árvore de exemplo que
-// espelha os caminhos do monorepo (tests/architecture/fixtures). Prova que o lint falha.
+// Roda o ESLint real, com o eslint.config.mjs da raiz, sobre tests/architecture/fixtures,
+// uma árvore de exemplo que espelha os caminhos do monorepo.
 const root = join(__dirname, '..', '..');
 const fixtures = join(__dirname, 'fixtures');
-const SDKS = [
-  'react-native',
-  'expo-secure-store',
-  '@react-native-firebase/app',
-  'firebase-admin',
-  '@anthropic-ai/sdk',
-];
+const SDK = 'no-restricted-imports';
+const LAYER = 'boundaries/dependencies';
+const firebase = ['@react-native-firebase/app', 'firebase-admin'];
+const sdks = ['react-native', 'expo-secure-store', ...firebase, '@anthropic-ai/sdk'];
 
 type Finding = { ruleId: string; message: string };
 let exitCode: number | null;
@@ -23,52 +20,32 @@ beforeAll(() => {
   const run = spawnSync(process.execPath, args, { cwd: fixtures, encoding: 'utf8' });
   exitCode = run.status;
   const results: { filePath: string; messages: Finding[] }[] = JSON.parse(run.stdout);
-  for (const { filePath, messages } of results) {
-    findings.set(relative(fixtures, filePath).split('\\').join('/'), messages);
-  }
+  for (const { filePath, messages } of results)
+    findings.set(relative(fixtures, filePath), messages);
 }, 60_000);
 
-const of = (file: string) => {
+it('o lint termina com erro', () => expect(exitCode).toBe(1));
+
+// Arquivo, regra esperada e um trecho da mensagem de cada erro, na ordem das linhas.
+it.each<[string, string, string[]]>([
+  ['packages/domain/src/sdk.ts', SDK, sdks],
+  ['apps/mobile/src/features/a/application/sdk.ts', SDK, sdks],
+  ['apps/mobile/src/features/a/model/sdk.ts', SDK, sdks],
+  ['apps/mobile/app/importsDomain.ts', LAYER, ['"routes" to elements of type "domain"']],
+  ['apps/mobile/src/features/a/ui/crossFeature.ts', LAYER, ['to elements of type "feature"']],
+  ['apps/mobile/src/features/a/ui/crossFeatureAlias.ts', LAYER, ['to elements of type "feature"']],
+  [
+    'apps/mobile/src/shared/lib/importsFeature.ts',
+    LAYER,
+    ['"shared" to elements of type "feature"'],
+  ],
+  ['packages/domain/src/importsApp.ts', LAYER, ['"domain" to elements of type "shared"']],
+  ['functions/src/importsApp.ts', LAYER, ['"functions" to elements of type "shared"']],
+  ['apps/mobile/app/route.ts', '', []],
+  ['apps/mobile/src/features/a/storage/allowed.ts', '', []],
+  ['functions/src/allowed.ts', '', []],
+])('%s', (file, rule, fragments) => {
   const found = findings.get(file);
-  if (!found) throw new Error(`O ESLint não analisou ${file}`);
-  return found;
-};
-
-it('o comando de lint termina com erro', () => {
-  expect(exitCode).toBe(1);
-});
-
-describe('framework e SDK fora das camadas puras', () => {
-  it.each([
-    'packages/domain/src/sdk.ts',
-    'apps/mobile/src/features/a/application/sdk.ts',
-    'apps/mobile/src/features/a/model/sdk.ts',
-  ])('%s: cada import de SDK é um erro', (file) => {
-    const found = of(file);
-    expect(found.map((f) => f.ruleId)).toEqual(SDKS.map(() => 'no-restricted-imports'));
-    SDKS.forEach((sdk, i) => expect(found[i]?.message).toContain(`'${sdk}'`));
-  });
-});
-
-describe('camadas do ADR-0001', () => {
-  it.each([
-    ['apps/mobile/app/importsDomain.ts', '"routes" to elements of type "domain"'],
-    ['apps/mobile/src/features/a/ui/crossFeature.ts', 'to elements of type "feature"'],
-    ['apps/mobile/src/features/a/ui/crossFeatureAlias.ts', 'to elements of type "feature"'],
-    ['apps/mobile/src/shared/lib/importsFeature.ts', '"shared" to elements of type "feature"'],
-    ['packages/domain/src/importsApp.ts', '"domain" to elements of type "shared"'],
-    ['functions/src/importsApp.ts', '"functions" to elements of type "shared"'],
-  ])('%s viola a fronteira', (file, text) => {
-    const found = of(file);
-    expect(found.map((f) => f.ruleId)).toEqual(['boundaries/dependencies']);
-    expect(found[0]?.message).toContain(text);
-  });
-
-  it.each([
-    'apps/mobile/app/route.ts',
-    'apps/mobile/src/features/a/storage/allowed.ts',
-    'functions/src/allowed.ts',
-  ])('%s só tem imports permitidos', (file) => {
-    expect(of(file)).toEqual([]);
-  });
+  expect(found?.map((f) => f.ruleId)).toEqual(fragments.map(() => rule));
+  fragments.forEach((text, i) => expect(found?.[i]?.message).toContain(text));
 });
