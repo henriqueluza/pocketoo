@@ -109,13 +109,13 @@ const clock = useDependency(CLOCK);
 
 Ponto de extensão: a lista de módulos passada a `createContainer([...])` no layout raiz. O container só resolve o que os módulos registraram: cria cada dependência na primeira vez que ela é pedida e reaproveita a mesma instância depois. A ordem dos módulos não importa. Registrar a mesma chave duas vezes, pedir uma chave sem registro ou fechar um ciclo entre dependências lança erro com o nome da chave.
 
-Convenção para as features (Issue #90): cada feature exporta o seu módulo em `src/features/<nome>/register.ts` com o nome `register`, e o layout raiz carrega todos de uma vez, sem lista mantida à mão. A chave de uma porta usada por mais de uma feature fica em `src/shared/`, porque uma feature não importa outra. Em teste, monte um container só com os módulos falsos necessários e passe-o a `<ContainerProvider container={...}>`.
+Convenção para as features, a ser implementada na Issue #90 (hoje a lista do layout raiz está vazia): cada feature exportará o seu módulo em `src/features/<nome>/register.ts` com o nome `register`, e o layout raiz carregará todos de uma vez, sem lista mantida à mão. A chave de uma porta usada por mais de uma feature fica em `src/shared/`, porque uma feature não importa outra. Em teste, monte um container só com os módulos falsos necessários e passe-o a `<ContainerProvider container={...}>`.
 
 ### i18n (`src/shared/lib/i18n`)
 
 i18next com `pt-BR` como único idioma e os textos embutidos no app. Nos componentes, use `useTranslation()` do `react-i18next`. Texto visível nunca é escrito direto na tela.
 
-Ponto de extensão para textos: os comuns a várias telas vão em `src/shared/lib/i18n/locales/pt-BR/common.json` (namespace padrão). Uma feature acrescenta o próprio namespace no seu módulo de registro:
+Ponto de extensão para textos: os comuns a várias telas vão em `src/shared/lib/i18n/locales/pt-BR/common.json` (namespace padrão). Uma feature acrescenta o próprio namespace com `addNamespace()`, uma única vez (repetir o nome lança erro), no arquivo do seu módulo de registro (convenção da Issue #90):
 
 ```ts
 import ptBR from './locales/pt-BR.json';
@@ -124,7 +124,7 @@ addNamespace('limites', { 'pt-BR': ptBR });
 // na tela: const { t } = useTranslation('limites');
 ```
 
-Ponto de extensão para idiomas: a lista `LANGUAGES` em `src/shared/lib/i18n/i18n.ts`. Com um idioma novo nela, o TypeScript passa a exigir a tradução dele em cada `addNamespace`. Plurais usam os sufixos do i18next (`_one`, `_other`). Dinheiro não passa pelo i18next: é formatado com `Intl.NumberFormat`.
+Ponto de extensão para idiomas: a lista `LANGUAGES` em `src/shared/lib/i18n/i18n.ts`. Com um idioma novo nela, o TypeScript passa a exigir a tradução dele em cada `addNamespace`; a do `common` precisa ser acrescentada à mão em `resources`, no mesmo arquivo, porque o tipo não a cobra. Plurais usam os sufixos do i18next (`_one`, `_other`). Dinheiro não passa pelo i18next: é formatado com `Intl.NumberFormat`.
 
 A estrutura das features chega nas Issues de continuação da #1.
 
