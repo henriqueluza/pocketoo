@@ -12,6 +12,10 @@
     "personal": "Pessoal",
     "business": "Empresa"
   },
+  "pill": {
+    "warn": "Atenção: {{label}}",
+    "over": "Acima do limite: {{label}}"
+  },
   "header": {
     "back": "Voltar",
     "close": "Fechar"
