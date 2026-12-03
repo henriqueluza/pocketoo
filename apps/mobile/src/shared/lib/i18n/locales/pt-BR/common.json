@@ -1,3 +1,10 @@
 {
-  "appName": "Pocketoo"
+  "appName": "Pocketoo",
+  "tabs": {
+    "home": "Início",
+    "cards": "Cartões",
+    "summaries": "Resumos",
+    "more": "Mais",
+    "register": "Registrar gasto"
+  }
 }

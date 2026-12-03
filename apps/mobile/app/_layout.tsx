@@ -1,4 +1,4 @@
-import { Slot } from 'expo-router';
+import { Stack } from 'expo-router';
 import { ContainerProvider, createContainer, loadModules } from '@/shared/container';
 import { I18nProvider } from '@/shared/lib/i18n';
 import { ThemeProvider } from '@/shared/ui/theme';
@@ -12,7 +12,7 @@ export default function RootLayout() {
     <I18nProvider>
       <ContainerProvider container={container}>
         <ThemeProvider>
-          <Slot />
+          <Stack screenOptions={{ headerShown: false }} />
         </ThemeProvider>
       </ContainerProvider>
     </I18nProvider>
