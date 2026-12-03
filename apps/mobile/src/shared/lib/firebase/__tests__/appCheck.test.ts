@@ -10,17 +10,13 @@ jest.mock('@react-native-firebase/app-check', () => ({
 }));
 
 // Igualdade exata: um `debugToken` nas opções faria o teste falhar.
-const opcoes = (provider: string) => ({
-  provider: { providerOptions: { android: { provider } } },
-  isTokenAutoRefreshEnabled: true,
-});
-
-it('usa o Play Integrity em staging e produção, com renovação automática do token', () => {
-  iniciarAppCheck(false);
-  expect(initializeAppCheck).toHaveBeenLastCalledWith('app', opcoes('playIntegrity'));
-});
-
-it('usa o provedor de depuração só em desenvolvimento, sem token no código', () => {
-  iniciarAppCheck(true);
-  expect(initializeAppCheck).toHaveBeenLastCalledWith('app', opcoes('debug'));
+it.each([
+  ['staging e produção (release)', 'playIntegrity', false],
+  ['desenvolvimento', 'debug', true],
+])('%s usa o provedor %s, sem token de depuração no código', (_, provider, emDesenvolvimento) => {
+  iniciarAppCheck(emDesenvolvimento);
+  expect(initializeAppCheck).toHaveBeenLastCalledWith('app', {
+    provider: { providerOptions: { android: { provider } } },
+    isTokenAutoRefreshEnabled: true,
+  });
 });
