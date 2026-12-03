@@ -5,14 +5,7 @@ import {
   getBoolean,
   getRemoteConfig,
 } from '@react-native-firebase/remote-config';
-import {
-  FLAGS_PADRAO,
-  PLANO_PADRAO,
-  flagsDe,
-  planoDe,
-  type Flags,
-  type Plano,
-} from '../model/plano';
+import { FLAGS_PADRAO, PLANO_PADRAO, planoDe, type Flags, type Plano } from '../model/plano';
 
 // Acompanha o plano da usuária logada; sem sessão ou com erro de leitura, vale `free`.
 export function observarPlano(aoMudar: (plano: Plano) => void): () => void {
@@ -41,5 +34,6 @@ export async function carregarFlags(): Promise<Flags> {
   } catch {
     // Sem internet: ficam os últimos valores ativados ou os padrões embutidos.
   }
-  return flagsDe((chave) => getBoolean(remoteConfig, chave));
+  const chaves = Object.keys(FLAGS_PADRAO);
+  return Object.fromEntries(chaves.map((c) => [c, getBoolean(remoteConfig, c)])) as Flags;
 }

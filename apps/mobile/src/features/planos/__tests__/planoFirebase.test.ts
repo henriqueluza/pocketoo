@@ -1,13 +1,13 @@
-import { fetchAndActivate, getRemoteConfig } from '@react-native-firebase/remote-config';
 import { onAuthStateChanged } from '@react-native-firebase/auth';
 import { doc, onSnapshot } from '@react-native-firebase/firestore';
+import { fetchAndActivate } from '@react-native-firebase/remote-config';
 import { carregarFlags, observarPlano } from '../storage/planoFirebase';
 
-const remoteConfig: { defaultConfig: Record<string, boolean> } = { defaultConfig: {} };
+const mockRc = { defaultConfig: {} as Record<string, boolean> };
 jest.mock('@react-native-firebase/remote-config', () => ({
-  getRemoteConfig: jest.fn(() => remoteConfig),
+  getRemoteConfig: () => mockRc,
   fetchAndActivate: jest.fn(),
-  getBoolean: jest.fn((rc: typeof remoteConfig, chave: string) => rc.defaultConfig[chave]),
+  getBoolean: (config: typeof mockRc, chave: string) => config.defaultConfig[chave],
 }));
 jest.mock('@react-native-firebase/auth', () => ({
   getAuth: jest.fn(),
@@ -15,36 +15,27 @@ jest.mock('@react-native-firebase/auth', () => ({
 }));
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: jest.fn(),
-  doc: jest.fn((_db: unknown, ...caminho: string[]) => caminho.join('/')),
+  doc: jest.fn(),
   onSnapshot: jest.fn(),
 }));
 
 it('sem internet, as flags vêm dos padrões embutidos', async () => {
   jest.mocked(fetchAndActivate).mockRejectedValueOnce(new Error('offline'));
   await expect(carregarFlags()).resolves.toEqual({ planos_ativos: false });
-  expect(getRemoteConfig).toHaveBeenCalled();
 });
 
-it('lê entitlements/{uid} da usuária logada e cai para free sem sessão ou com erro', () => {
+it('lê entitlements/{uid} da logada e cai para free com erro ou sem sessão', () => {
   const aoMudar = jest.fn();
   const pararDocumento = jest.fn();
-  jest.mocked(onSnapshot).mockImplementation(((
-    _ref: unknown,
-    ok: (s: unknown) => void,
-    erro: () => void,
-  ) => {
+  (onSnapshot as jest.Mock).mockImplementation((_, ok, erro) => {
     ok({ data: () => ({ plan: 'founder' }) });
     erro();
     return pararDocumento;
-  }) as never);
-  jest.mocked(onAuthStateChanged).mockImplementation(((
-    _auth: unknown,
-    cb: (u: unknown) => void,
-  ) => {
-    cb({ uid: 'ana' });
-    cb(null);
-    return jest.fn();
-  }) as never);
+  });
+  (onAuthStateChanged as jest.Mock).mockImplementation((_, mudou) => {
+    mudou({ uid: 'ana' });
+    mudou(null);
+  });
 
   observarPlano(aoMudar);
 
