@@ -4,5 +4,5 @@
     "paths": { "@/*": ["./src/*"] },
     "types": ["jest", "node"]
   },
-  "include": ["app", "src", "global.d.ts", "app.config.ts"]
+  "include": ["app", "src", "global.d.ts", "app.config.ts", "featureContext.ts"]
 }
