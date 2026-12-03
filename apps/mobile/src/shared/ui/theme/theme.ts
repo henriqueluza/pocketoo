@@ -1,3 +1,5 @@
+import { type, type Typography } from './typography';
+
 /** Os dois modos de `docs/design/pocketoo.md`: Pessoal (CPF) e Empresa (CNPJ). */
 export type ThemeMode = 'personal' | 'business';
 
@@ -41,18 +43,23 @@ type Accent = Record<'accent' | 'accentSoft' | 'accentInk' | 'onAccentMuted', st
 export interface ThemeTokens {
   readonly color: Readonly<typeof shared & Accent>;
   readonly category: Readonly<typeof category>;
+  readonly type: Typography;
 }
 
-const tokens = (accent: Accent): ThemeTokens => ({ color: { ...shared, ...accent }, category });
+const tokens = (mode: ThemeMode, accent: Accent): ThemeTokens => ({
+  color: { ...shared, ...accent },
+  category,
+  type: type[mode],
+});
 
 export const themes: Readonly<Record<ThemeMode, ThemeTokens>> = {
-  personal: tokens({
+  personal: tokens('personal', {
     accent: '#B83A63',
     accentSoft: '#FCE4EC',
     accentInk: '#7A1F3F',
     onAccentMuted: '#FDE7EF',
   }),
-  business: tokens({
+  business: tokens('business', {
     accent: '#1F6F68',
     accentSoft: '#DDF1EE',
     accentInk: '#0E3F3A',

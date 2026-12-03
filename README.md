@@ -103,6 +103,7 @@ Os tokens ficam em `src/shared/ui/theme/theme.ts`, com o mesmo formato (`ThemeTo
 
 - `tokens.color`: cores comuns mais o grupo de acento do modo (`accent`, `accentSoft`, `accentInk`, `onAccentMuted`).
 - `tokens.category`: cor de cada categoria (`home`, `market`, `restaurants`, `transport`, `subscriptions`, `leisure`, `health`, `events`, `shopping`, `other`), igual nos dois modos.
+- `tokens.type`: estilos de texto da tabela "Tipografia" (`amountXL`, `section`, `body`, `caption` etc.), cada um um `TextToken` de `typography.ts` com `fontSize`, `lineHeight`, `fontWeight`, `family` e, quando o estilo pede, `altWeight`, `letterSpacing` e `cents`. `family` é o papel da fonte (`'text'` ou `'rounded'`), não um nome de arquivo: os títulos usam `'rounded'` 700 no Pessoal e `'text'` 600 na Empresa.
 
 ```tsx
 const { tokens } = useTheme();
@@ -111,7 +112,7 @@ const { tokens } = useTheme();
 </View>;
 ```
 
-Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com a tabela "Cor" e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, atualize o documento e o código juntos. Tipografia, raios, alturas, espaçamento e fontes ainda não são tokens (continuações da #6), e a barra inferior segue com cores em constantes locais.
+Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor ou um estilo de texto, atualize o documento e o código juntos. Raios, alturas e espaçamento ainda não são tokens (continuações da #6), os arquivos das fontes entram na #120, e a barra inferior segue com cores em constantes locais.
 
 ### Container de dependências (`src/shared/container`)
 
