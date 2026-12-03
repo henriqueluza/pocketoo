@@ -103,6 +103,13 @@ describe('isolamento entre usuários e entre espaços', () => {
   });
 });
 
+it('nega por padrão um caminho sem regra, com ou sem login', async () => {
+  for (const db of [as('ana'), as(null)]) {
+    await assertFails(getDoc(doc(db, 'foraDoModelo/x1')));
+    await assertFails(setDoc(doc(db, 'foraDoModelo/x1'), { a: 1 }));
+  }
+});
+
 describe('dona do espaço', () => {
   it('lê o perfil e o espaço, e lista só os espaços em que é membro', async () => {
     const db = as('ana');
