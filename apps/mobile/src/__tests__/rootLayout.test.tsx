@@ -6,7 +6,7 @@ import { createToken, useDependency } from '@/shared/container';
 import { useTheme } from '@/shared/ui/theme';
 import { i18n } from '@/shared/lib/i18n';
 
-// A rota filha (o que o <Slot /> renderiza) usa os três providers do layout raiz.
+// A rota filha (o que o <Stack /> renderiza) usa os três providers do layout raiz.
 function ChildRoute() {
   const { t } = useTranslation();
   const { mode } = useTheme();
@@ -19,7 +19,7 @@ function ChildRouteWithDependency() {
 }
 
 const mockSlot = jest.fn();
-jest.mock('expo-router', () => ({ Slot: () => mockSlot() }));
+jest.mock('expo-router', () => ({ Stack: () => mockSlot() }));
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
 
 it('monta i18n em pt-BR e tema no modo Pessoal em volta das rotas', async () => {
