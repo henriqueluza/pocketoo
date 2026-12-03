@@ -12,10 +12,11 @@ const TABS = [
   { route: 'more', label: 'tabs.more', Icon: Menu },
 ] as const;
 
-/** Barra inferior: 4 destinos e o botão central de registrar (medidas de `docs/design/kit.css`). */
+/** Barra inferior: 4 destinos e o botão central de registrar (`.navb` de `docs/design/kit.css`). */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { t } = useTranslation();
-  const { color: colors } = useTheme().tokens;
+  const { color: colors, height, icon, radius, touchTarget, type } = useTheme().tokens;
+  const selectedText = { fontWeight: type.tab.altWeight, fontFamily: type.tab.altFontFamily };
 
   const items = TABS.map(({ route, label, Icon }) => {
     const target = state.routes.find(({ name }) => name === route);
@@ -34,10 +35,14 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
         aria-selected={selected}
         aria-label={t(label)}
         onPress={onPress}
-        style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.item,
+          { minHeight: touchTarget },
+          pressed && styles.pressed,
+        ]}
       >
-        <Icon size={24} strokeWidth={2} color={color} />
-        <Text numberOfLines={1} style={[styles.label, selected && styles.selected, { color }]}>
+        <Icon size={icon.size} strokeWidth={icon.strokeWidth} color={color} />
+        <Text numberOfLines={1} style={[type.tab, selected && selectedText, { color }]}>
           {t(label)}
         </Text>
       </Pressable>
@@ -52,11 +57,17 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
       onPress={() => router.push('/transactions/new')}
       style={({ pressed }) => [
         styles.register,
-        { backgroundColor: colors.accent },
+        {
+          width: height.registerButton,
+          height: height.registerButton,
+          borderRadius: radius.full,
+          marginTop: -height.registerRaise,
+          backgroundColor: colors.accent,
+        },
         pressed && styles.pressed,
       ]}
     >
-      <Plus size={24} strokeWidth={2} color={colors.bg} />
+      <Plus size={icon.size} strokeWidth={icon.strokeWidth} color={colors.bg} />
     </Pressable>
   );
 
@@ -66,6 +77,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
       style={[
         styles.bar,
         {
+          minHeight: height.tabBar,
           paddingBottom: insets.bottom,
           backgroundColor: colors.bg,
           borderTopColor: colors.navBorder,
@@ -82,21 +94,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    minHeight: 84,
     paddingTop: 14.5,
     paddingHorizontal: 16,
     borderTopWidth: 1,
   },
-  item: { width: 64, minHeight: 48, alignItems: 'center', gap: 4 },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
-  selected: { fontWeight: '700' },
-  register: {
-    width: 60,
-    height: 60,
-    borderRadius: 999,
-    marginTop: -17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  item: { width: 64, alignItems: 'center', gap: 4 },
+  register: { alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.97 }] },
 });
