@@ -34,11 +34,7 @@ it.each<[string, string, string[]]>([
   ['apps/mobile/app/importsDomain.ts', LAYER, ['"routes" to elements of type "domain"']],
   ['apps/mobile/src/features/a/ui/crossFeature.ts', LAYER, ['to elements of type "feature"']],
   ['apps/mobile/src/features/a/ui/crossFeatureAlias.ts', LAYER, ['to elements of type "feature"']],
-  [
-    'apps/mobile/src/shared/lib/importsFeature.ts',
-    LAYER,
-    ['"shared" to elements of type "feature"'],
-  ],
+  ['apps/mobile/src/shared/lib/bad.ts', LAYER, ['"shared" to elements of type "feature"']],
   ['packages/domain/src/importsApp.ts', LAYER, ['"domain" to elements of type "shared"']],
   ['functions/src/importsApp.ts', LAYER, ['"functions" to elements of type "shared"']],
   ['apps/mobile/app/route.ts', '', []],

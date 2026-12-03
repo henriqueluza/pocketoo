@@ -8,8 +8,11 @@ const camada = (type) => ({ element: { type } });
 const mesmaFeature = {
   element: { type: 'feature', captured: { feature: '{{ from.element.captured.feature }}' } },
 };
-const SDK_FORA_DAS_CAMADAS_PURAS =
-  '^(react-native|expo(-[^/]+)?|@react-native-firebase/[^/]+|firebase(-[^/]+)?|@anthropic-ai/[^/]+)(/|$)';
+const SDK_PROIBIDO = {
+  regex:
+    '^(react-native|expo(-[^/]+)?|@react-native-firebase/[^/]+|firebase(-[^/]+)?|@anthropic-ai/[^/]+)(/|$)',
+  message: 'Domínio, application e model não importam framework nem SDK (ADR-0001).',
+};
 
 export default defineConfig(
   globalIgnores([
@@ -67,18 +70,6 @@ export default defineConfig(
       'packages/domain/**/*.{ts,tsx}',
       'apps/mobile/src/features/*/{application,model}/**/*.{ts,tsx}',
     ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: SDK_FORA_DAS_CAMADAS_PURAS,
-              message: 'Domínio, application e model não importam framework nem SDK (ADR-0001).',
-            },
-          ],
-        },
-      ],
-    },
+    rules: { 'no-restricted-imports': ['error', { patterns: [SDK_PROIBIDO] }] },
   },
 );
