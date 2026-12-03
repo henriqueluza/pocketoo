@@ -190,7 +190,7 @@ export default emptyScreen('Ajuda');
 
 A Issue de cada tela substitui o próprio arquivo de rota. O nome escrito direto no arquivo é uma exceção provisória à regra de i18n, que vale só para as rotas vazias. `src/__tests__/routes.test.tsx` guarda o caminho da rota de cada número do README: trocar o conteúdo do arquivo não mexe no teste; só renomear ou apagar a rota exige atualizar a lista dele.
 
-O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e as cores vêm de `useTheme().tokens.color`. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
+O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e cores, medidas, ícones e o estilo do rótulo (`tokens.type.tab`) vêm de `useTheme().tokens`. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
 
