@@ -99,5 +99,11 @@ describe('formatMoney', () => {
 
   it('usa as casas decimais da moeda, não duas fixas', () => {
     expect(formatMoney(Money.of(1234, 'JPY'), 'pt-BR')).toBe(`JP¥${nbsp}1.234`);
+    expect(formatMoney(Money.of(1234567, 'KWD'), 'pt-BR')).toBe(`KWD${nbsp}1.234,567`);
+    expect(formatMoney(Money.of(-5, 'KWD'), 'pt-BR')).toBe(`-KWD${nbsp}0,005`);
+  });
+
+  it('lança RangeError quando o locale não é uma tag BCP 47 válida', () => {
+    expect(() => formatMoney(Money.of(100, 'BRL'), 'pt_BR')).toThrow(RangeError);
   });
 });
