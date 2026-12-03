@@ -55,7 +55,31 @@ Sobe o Metro com `expo start --dev-client`: o app abre em um dev build, não no 
 
 O workflow `.github/workflows/ci.yml` (job `validate`) roda em todo PR para `main`: `npm ci`, os comandos de qualidade acima, `npx expo-doctor` e `npx expo export --platform android`. Usa o Node do `.nvmrc` e Java 21 (Emulator do Firestore); as actions são fixadas por SHA. `.github/workflows` é protegido para agentes: mudança em workflow precisa de autorização explícita na Issue.
 
-Configuração do Firebase por ambiente, fronteiras de import no ESLint, composition root e a estrutura das features chegam nas Issues de continuação da #1.
+## Configuração do Firebase por ambiente
+
+O app usa o `@react-native-firebase`, que lê a configuração do projeto Firebase no arquivo `google-services.json` durante o build nativo. Cada ambiente tem o seu arquivo, e nenhum deles vai para o git (o `.gitignore` cobre `google-services*.json`).
+
+| `APP_ENV` | Projeto Firebase | Arquivo esperado |
+|---|---|---|
+| (vazio) | nenhum | nenhum: serve para testes, `expo-doctor` e `expo export`, que não fazem build nativo |
+| `staging` | `pocketoo-staging` | `apps/mobile/google-services.staging.json` |
+| `production` | `pocketoo-prod` | `apps/mobile/google-services.production.json` |
+
+Como obter o arquivo: no console do Firebase, abra o projeto do ambiente, vá em Configurações do projeto → Seus apps → app Android e baixe o `google-services.json`. Salve em `apps/mobile/` com o nome da tabela. Os projetos ainda não existem (Issue #72); quem tem acesso a eles é o responsável pelo projeto.
+
+No EAS, o arquivo entra como variável de ambiente do tipo arquivo chamada `GOOGLE_SERVICES_JSON`, uma por ambiente; quando ela existe, o caminho dela vale no lugar do arquivo local. O `eas.json` chega na Issue #2 e precisa definir `APP_ENV` em cada perfil.
+
+O `apps/mobile/app.config.ts` confere isso ao ser lido. Com `APP_ENV` definido e o arquivo ausente, qualquer comando do Expo para com a mensagem `Configuração do Firebase de <ambiente> não encontrada em <caminho>`; um valor diferente de `staging` e `production` para com `APP_ENV inválido`. Para conferir à mão:
+
+```
+APP_ENV=staging npx expo config    # em apps/mobile
+```
+
+O `google-services.json` identifica o projeto e traz uma chave de API restrita ao app; não é credencial de administrador, mas fica fora do git para o repositório não apontar para um ambiente real. Chave do Admin SDK, conta de serviço e a chave da Anthropic nunca entram no app nem no repositório (a da Anthropic fica no Secret Manager de cada projeto).
+
+O build nativo ainda depende de `android.package`, que fica para as Issues #2 e #53.
+
+Fronteiras de import no ESLint, composition root e a estrutura das features chegam nas Issues de continuação da #1.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
 
