@@ -9,20 +9,18 @@ jest.mock('@react-native-firebase/app-check', () => ({
   },
 }));
 
-const opcoesDaUltimaChamada = () => jest.mocked(initializeAppCheck).mock.lastCall?.[1];
+// Igualdade exata: um `debugToken` nas opções faria o teste falhar.
+const opcoes = (provider: string) => ({
+  provider: { providerOptions: { android: { provider } } },
+  isTokenAutoRefreshEnabled: true,
+});
 
 it('usa o Play Integrity em staging e produção, com renovação automática do token', () => {
   iniciarAppCheck(false);
-  expect(initializeAppCheck).toHaveBeenCalledWith('app', {
-    provider: { providerOptions: { android: { provider: 'playIntegrity' } } },
-    isTokenAutoRefreshEnabled: true,
-  });
+  expect(initializeAppCheck).toHaveBeenLastCalledWith('app', opcoes('playIntegrity'));
 });
 
 it('usa o provedor de depuração só em desenvolvimento, sem token no código', () => {
   iniciarAppCheck(true);
-  expect(opcoesDaUltimaChamada()?.provider).toEqual({
-    providerOptions: { android: { provider: 'debug' } },
-  });
-  expect(JSON.stringify(opcoesDaUltimaChamada())).not.toMatch(/debugToken/);
+  expect(initializeAppCheck).toHaveBeenLastCalledWith('app', opcoes('debug'));
 });

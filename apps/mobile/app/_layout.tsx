@@ -5,9 +5,8 @@ import { I18nProvider } from '@/shared/lib/i18n';
 import { ThemeProvider } from '@/shared/ui/theme';
 import { featureContext } from '../featureContext';
 
-// Composition root. O App Check liga antes das chamadas ao Firebase.
+// Composition root. O App Check liga antes de qualquer chamada ao Firebase.
 iniciarAppCheck();
-
 // Os módulos das features entram por convenção (README, "Adicionar uma feature").
 const container = createContainer(loadModules(featureContext));
 
