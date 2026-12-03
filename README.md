@@ -18,6 +18,7 @@ Testes unitários ficam em `__tests__/*.test.ts(x)` dentro de `src/` de cada wor
 
 - Node 24 (`.nvmrc`; mínimo 24.12.0).
 - Java 21 ou superior, necessário só para `npm run test:rules` (Emulator do Firestore).
+- `cwebp` (no macOS, `brew install webp`), necessário só para regerar as imagens dos mascotes.
 
 ## Instalação
 
@@ -166,6 +167,10 @@ A Issue de cada tela substitui o próprio arquivo de rota. O nome escrito direto
 O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e as cores são constantes locais até a Issue #6. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
+
+### Imagens dos mascotes
+
+`apps/mobile/assets/mascotes/` guarda os WebP gerados a partir dos PNG de `docs/design/mascotes/`, com o nome `<nome>-<40|44|56|96>[@2x|@3x].webp`. Não edite à mão: quando os PNG mudarem, rode `bash scripts/gerar-mascotes.sh` (apaga e recria os WebP) e faça commit do resultado. `src/__tests__/mascotesAssets.test.ts` cobra os tamanhos e escalas de cada mascote (hoje são 12) e o teto de 1,5 MB da pasta.
 
 ## Limites de uso da IA (Functions)
 
