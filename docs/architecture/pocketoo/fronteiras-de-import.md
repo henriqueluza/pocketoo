@@ -31,7 +31,7 @@ Nesses arquivos (inclusive nos testes deles) é erro importar `react-native`, `e
 
 ## O que as regras não cobrem
 
-- Arquivos fora das cinco camadas não são classificados e não são verificados: `apps/mobile/app.config.ts`, `apps/mobile/src/__tests__/**`, `tests/**` e qualquer pasta nova em `apps/mobile/src/` que não seja `features/` ou `shared/`. Um composition root fora de `app/`, `features/` e `shared/` ficaria sem verificação; se ele for criado, precisa de uma camada própria aqui.
+- Arquivos fora das cinco camadas não são classificados e não são verificados: `apps/mobile/app.config.ts`, `apps/mobile/src/__tests__/**`, `tests/**` e qualquer pasta nova em `apps/mobile/src/` que não seja `features/` ou `shared/`. O composition root não precisa de camada própria: a montagem fica no layout raiz (`apps/mobile/app/_layout.tsx`, camada `routes`) e o container, o tema e o i18n ficam em `shared`, que não importa features (ver README, "Composition root"). Código de montagem movido para fora de `app/`, `features/` e `shared/` ficaria sem verificação e exigiria uma camada nova aqui.
 - A ordem entre as pastas de uma mesma feature (`ui` → `hooks` → `application` → `model`) não é imposta.
 - O import só é verificado quando o ESLint consegue resolvê-lo. O alias `@/` é resolvido pelo `tsconfig.json` de `apps/mobile`; um alias novo precisa entrar em `settings['import/resolver']`.
 - `react-native-*` de terceiros e `@firebase/*` não estão na lista de SDKs barrados.

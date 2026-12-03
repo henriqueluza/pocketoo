@@ -79,7 +79,54 @@ O `google-services.json` identifica o projeto e traz uma chave de API restrita a
 
 O build nativo ainda depende de `android.package`, que fica para as Issues #2 e #53.
 
-Fronteiras de import no ESLint, composition root e a estrutura das features chegam nas Issues de continuação da #1.
+## Composition root
+
+O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de todas as rotas, nesta ordem: i18n, container de dependências e tema. O código deles fica em `apps/mobile/src/shared/`, e cada um tem um ponto de extensão.
+
+### Tema (`src/shared/ui/theme`)
+
+`useTheme()` devolve `{ mode, tokens, setMode }`. `mode` é `'personal'` (Pessoal, CPF) ou `'business'` (Empresa, CNPJ); o app começa em `'personal'` e `setMode` troca o modo para todas as telas.
+
+Ponto de extensão: `src/shared/ui/theme/theme.ts`. Hoje `ThemeTokens` é um tipo vazio e `themes` tem um objeto vazio por modo, porque nenhuma cor ou medida é definida antes da Issue #6. A #6 troca `ThemeTokens` pelos grupos de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)") e preenche `themes.personal` e `themes.business`; o provider e o `useTheme()` não mudam. O TypeScript exige os dois modos com o mesmo formato.
+
+### Container de dependências (`src/shared/container`)
+
+É por onde uma tela ou um hook recebe a implementação de uma porta (repositório, relógio, cliente das Functions) sem importar o SDK.
+
+```ts
+// quem define a dependência: uma chave tipada
+export const CLOCK = createToken<Clock>('Clock');
+
+// módulo de registro: uma função que recebe o registro
+export const register: DependencyModule = (registry) => {
+  registry.register(CLOCK, () => systemClock);
+  registry.register(WORKSPACES, (resolver) => new FirestoreWorkspaces(resolver.resolve(CLOCK)));
+};
+
+// quem usa, dentro de um componente ou hook
+const clock = useDependency(CLOCK);
+```
+
+Ponto de extensão: a lista de módulos passada a `createContainer([...])` no layout raiz. O container só resolve o que os módulos registraram: cria cada dependência na primeira vez que ela é pedida e reaproveita a mesma instância depois. A ordem dos módulos não importa. Registrar a mesma chave duas vezes, pedir uma chave sem registro ou fechar um ciclo entre dependências lança erro com o nome da chave.
+
+Convenção para as features, a ser implementada na Issue #90 (hoje a lista do layout raiz está vazia): cada feature exportará o seu módulo em `src/features/<nome>/register.ts` com o nome `register`, e o layout raiz carregará todos de uma vez, sem lista mantida à mão. A chave de uma porta usada por mais de uma feature fica em `src/shared/`, porque uma feature não importa outra. Em teste, monte um container só com os módulos falsos necessários e passe-o a `<ContainerProvider container={...}>`.
+
+### i18n (`src/shared/lib/i18n`)
+
+i18next com `pt-BR` como único idioma e os textos embutidos no app. Nos componentes, use `useTranslation()` do `react-i18next`. Texto visível nunca é escrito direto na tela.
+
+Ponto de extensão para textos: os comuns a várias telas vão em `src/shared/lib/i18n/locales/pt-BR/common.json` (namespace padrão). Uma feature acrescenta o próprio namespace com `addNamespace()`, uma única vez (repetir o nome lança erro), no arquivo do seu módulo de registro (convenção da Issue #90):
+
+```ts
+import ptBR from './locales/pt-BR.json';
+
+addNamespace('limites', { 'pt-BR': ptBR });
+// na tela: const { t } = useTranslation('limites');
+```
+
+Ponto de extensão para idiomas: a lista `LANGUAGES` em `src/shared/lib/i18n/i18n.ts`. Com um idioma novo nela, o TypeScript passa a exigir a tradução dele em cada `addNamespace`; a do `common` precisa ser acrescentada à mão em `resources`, no mesmo arquivo, porque o tipo não a cobra. Plurais usam os sufixos do i18next (`_one`, `_other`). Dinheiro não passa pelo i18next: é formatado com `Intl.NumberFormat`.
+
+A estrutura das features chega nas Issues de continuação da #1.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
 
