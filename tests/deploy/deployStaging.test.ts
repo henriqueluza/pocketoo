@@ -65,6 +65,22 @@ describe('eas.json', () => {
   });
 });
 
+describe('README, "Deploy em staging"', () => {
+  const section = read('README.md').split('\n## Deploy em staging\n')[1]?.split('\n## ')[0];
+
+  it.each([
+    'workload-identity-pools create',
+    'environment `staging`',
+    'GCP_WORKLOAD_IDENTITY_PROVIDER',
+    'GCP_DEPLOY_SERVICE_ACCOUNT',
+    'EAS_PROJECT_ID',
+    'EXPO_TOKEN',
+    'GOOGLE_SERVICES_JSON',
+  ])('explica a configuração única: %s', (term) => {
+    expect(section).toContain(term);
+  });
+});
+
 describe('pacote enviado ao Firebase', () => {
   const firebase = json('firebase.json');
 
