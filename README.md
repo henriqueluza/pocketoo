@@ -83,6 +83,22 @@ Fronteiras de import no ESLint, composition root e a estrutura das features cheg
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
 
+## Limites de uso da IA (Functions)
+
+Toda chamada ao provedor de IA passa por `functions/src/aiGuard.ts`: a função chamável usa `AI_CALLABLE_OPTIONS` (App Check obrigatório, `maxInstances` 2), identifica quem chamou com `requireAiCaller(request)` e chama o provedor dentro de `runAiCall(uid, call)`.
+
+| Variável de ambiente das Functions | Padrão | Efeito |
+|---|---|---|
+| `AI_DAILY_CALLS_PER_USER` | 30 | Chamadas de IA por usuária por dia (fuso de São Paulo). `0` desliga a IA |
+| `AI_MAX_OUTPUT_TOKENS` | 512 | Teto de tokens de saída entregue a cada chamada |
+| `AI_MONTHLY_BUDGET_USD` | 3 | Teto de gasto de IA no mês, em dólar; ao atingir, a IA fica desligada até o mês virar. `0` desliga a IA à mão |
+
+Valor ausente ou inválido cai no padrão. O contador fica em `aiUsage/{AAAA-MM}/daily/{AAAA-MM-DD}_{uid}`, escrito só pelo Admin SDK; o cliente não lê nem escreve esse caminho.
+
+O gasto do mês fica em `aiUsage/{AAAA-MM}` (`costNanoUsd`, `inputTokens`, `outputTokens`, `calls`), somado a partir do `usage` que o provedor devolve.
+
+Respostas que o app trata como "siga sem IA" (parser local): `resource-exhausted` com `details.reason = 'ai-daily-limit'`; `failed-precondition` com `details.reason = 'ai-unavailable'` (teto mensal atingido); `unavailable` com `details.reason = 'ai-unavailable'` (o estado do limite não pôde ser lido).
+
 ## Kit de agentes (template da software house)
 
 Daqui em diante, este README descreve o kit de agentes que acompanha o repositório.
