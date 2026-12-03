@@ -87,7 +87,19 @@ O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de 
 
 `useTheme()` devolve `{ mode, tokens, setMode }`. `mode` é `'personal'` (Pessoal, CPF) ou `'business'` (Empresa, CNPJ); o app começa em `'personal'` e `setMode` troca o modo para todas as telas.
 
-Ponto de extensão: `src/shared/ui/theme/theme.ts`. Hoje `ThemeTokens` é um tipo vazio e `themes` tem um objeto vazio por modo, porque nenhuma cor ou medida é definida antes da Issue #6. A #6 troca `ThemeTokens` pelos grupos de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)") e preenche `themes.personal` e `themes.business`; o provider e o `useTheme()` não mudam. O TypeScript exige os dois modos com o mesmo formato.
+Os tokens ficam em `src/shared/ui/theme/theme.ts`, com o mesmo formato (`ThemeTokens`) nos dois modos:
+
+- `tokens.color`: cores comuns mais o grupo de acento do modo (`accent`, `accentSoft`, `accentInk`, `onAccentMuted`).
+- `tokens.category`: cor de cada categoria (`home`, `market`, `restaurants`, `transport`, `subscriptions`, `leisure`, `health`, `events`, `shopping`, `other`), igual nos dois modos.
+
+```tsx
+const { tokens } = useTheme();
+<View style={{ backgroundColor: tokens.color.accentSoft }}>
+  <Text style={{ color: tokens.color.accentInk }}>…</Text>
+</View>;
+```
+
+Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com a tabela "Cor" e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, atualize o documento e o código juntos. Tipografia, raios, alturas, espaçamento e fontes ainda não são tokens (continuações da #6), e a barra inferior segue com cores em constantes locais.
 
 ### Container de dependências (`src/shared/container`)
 
