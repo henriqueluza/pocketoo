@@ -89,12 +89,16 @@ describe('parcelas', () => {
   it('soma exatamente o total para qualquer valor e número de parcelas (propriedade)', () => {
     let seed = 20261203;
     const next = (max: number): number => {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
+      seed = (seed * 48271) % 2147483647; // Lehmer: o produto cabe em inteiro seguro
       return seed % max;
     };
-    for (let run = 0; run < 2000; run += 1) {
+    for (let run = 0; run < 3000; run += 1) {
       const count = 1 + next(48);
-      const total = count + next(run % 2 === 0 ? 5000 : 2_000_000_000);
+      const total = [
+        count + next(5000), // valores pequenos, com resto frequente
+        count + next(2_000_000_000),
+        Number.MAX_SAFE_INTEGER - next(5000), // o maior valor que `Money` aceita
+      ][run % 3] as number;
       const parts = splitInstallments(brl(total), count).map((part) => part.amountMinor);
       const base = Math.floor(total / count);
 
