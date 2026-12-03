@@ -24,6 +24,8 @@ google-services*.json
 GoogleService-Info*.plist
 serviceAccount*.json
 *service-account*.json
+# Credencial temporária que o google-github-actions/auth grava no runner
+gha-creds-*.json
 *-firebase-adminsdk-*.json
 pc-api-*.json
 play-store*.json

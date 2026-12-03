@@ -5,5 +5,6 @@ module.exports = {
     '<rootDir>/packages/domain',
     '<rootDir>/functions',
     '<rootDir>/tests/architecture',
+    '<rootDir>/tests/deploy',
   ],
 };
