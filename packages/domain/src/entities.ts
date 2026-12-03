@@ -174,4 +174,6 @@ export interface Link {
   readonly amount: Money;
   readonly date: IsoDate;
   readonly transactionId?: TransactionId;
+  /** Em devolução e aporte: o vínculo reembolsável que este registro abate. */
+  readonly settlesLinkId?: LinkId;
 }
