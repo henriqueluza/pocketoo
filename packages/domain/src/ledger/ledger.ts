@@ -10,7 +10,15 @@ export interface LedgerPair {
 }
 
 export type LedgerErrorCode =
-  'invalid_amount' | 'outside_ledger' | 'link_has_settlements' | 'amount_below_settled';
+  | 'invalid_amount'
+  | 'outside_ledger'
+  | 'link_has_settlements'
+  | 'amount_below_settled'
+  | 'nothing_to_settle'
+  | 'contribution_requires_business_debt'
+  | 'item_not_open'
+  | 'exceeds_balance'
+  | 'exceeds_selected_items';
 
 /** Regra do livro violada. As mensagens não trazem valores: erro pode parar em log. */
 export class LedgerError extends Error {
