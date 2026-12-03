@@ -139,6 +139,8 @@ Categorias (quadrado cheio, inicial em `text`): Casa e contas `#FF8A3D`, Mercado
 
 Gasto comum é escrito em `text`, nunca em vermelho. Estado nunca depende só da cor: a pílula traz o texto ("82%", "Passou").
 
+Exceção de contraste conhecida: `placeholder` não atinge AA para texto (4,5:1), com 3,30:1 sobre `bg` e 2,94:1 sobre `surface`. O valor do Figma foi mantido; não o use em informação necessária.
+
 ### Tipografia
 
 Figma: SF Pro (texto e números) e SF Pro Rounded (títulos do modo Pessoal). **No Android o app usa Inter**; a família arredondada dos títulos do modo Pessoal é decidida na Issue do tema (candidata: Nunito 700) e registrada aqui. No modo Empresa os títulos usam a família de texto em 600.

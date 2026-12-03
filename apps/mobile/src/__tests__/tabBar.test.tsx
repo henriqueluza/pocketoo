@@ -4,7 +4,10 @@ import RootLayout from '../../app/_layout';
 import { emptyScreen } from '@/shared/ui/screen';
 
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
-jest.mock('@/shared/lib/firebase', () => ({ iniciarAppCheck: jest.fn() }));
+jest.mock('@/shared/lib/firebase', () => ({
+  iniciarAppCheck: jest.fn(),
+  iniciarCrashlytics: jest.fn(),
+}));
 
 // Layouts reais e telas de mentira: a barra não depende do conteúdo que as features vão criar.
 const app = {

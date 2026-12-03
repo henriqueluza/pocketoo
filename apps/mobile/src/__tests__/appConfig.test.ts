@@ -33,3 +33,13 @@ describe('resolveGoogleServicesFile', () => {
     );
   });
 });
+
+it('sem analytics nem AD_ID: permissão bloqueada e analytics (peer do remote-config) fora do build', () => {
+  expect(config.android?.blockedPermissions).toContain('com.google.android.gms.permission.AD_ID');
+  const pacote = jest.requireActual<{
+    dependencies: Record<string, string>;
+    expo: { autolinking: { exclude: string[] } };
+  }>('../../package.json');
+  expect(Object.keys(pacote.dependencies).filter((d) => /analytics/i.test(d))).toEqual([]);
+  expect(pacote.expo.autolinking.exclude).toContain('@react-native-firebase/analytics');
+});
