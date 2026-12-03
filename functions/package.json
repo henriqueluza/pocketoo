@@ -6,6 +6,7 @@
     "node": "24"
   },
   "scripts": {
+    "build": "node build.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
   },
   "devDependencies": {
     "@pocketoo/domain": "*",
-    "@types/node": "~24.19.2"
+    "@types/node": "~24.19.2",
+    "esbuild": "0.28.2"
   }
 }
