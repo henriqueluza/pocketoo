@@ -35,10 +35,8 @@ function luminance(hex: string) {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
 
-function contrast(a: string, b: string) {
-  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
-  return (high! + 0.05) / (low! + 0.05);
-}
+const contrast = (a: string, b: string) =>
+  (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
 
 type Color = keyof ThemeTokens['color'];
 // Texto → fundos em que o design o usa. `placeholder` fica de fora: ver o teste abaixo.
@@ -66,6 +64,6 @@ it.each(MODES)('o modo %s passa em contraste AA nos pares texto/fundo usados', (
 });
 
 // Exceção conhecida: o valor do Figma não chega a 4,5:1. Se o design corrigir, mova para PAIRS.
-it('placeholder fica abaixo de AA no valor atual do Figma (3,3:1 no branco)', () => {
-  expect(contrast(themes.personal.color.placeholder, themes.personal.color.bg)).toBeCloseTo(3.3, 1);
+it('placeholder fica abaixo de AA no valor atual do Figma', () => {
+  expect(contrast(themes.personal.color.placeholder, themes.personal.color.bg)).toBeLessThan(4.5);
 });

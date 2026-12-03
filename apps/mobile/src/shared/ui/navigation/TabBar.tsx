@@ -3,7 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { ChartNoAxesColumn, CreditCard, House, Menu, Plus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/shared/ui/theme';
+import { useTheme, type ThemeMode } from '@/shared/ui/theme';
 
 const TABS = [
   { route: 'index', label: 'tabs.home', Icon: House },
@@ -12,17 +12,21 @@ const TABS = [
   { route: 'more', label: 'tabs.more', Icon: Menu },
 ] as const;
 
+// Cores de "Tokens lidos do Figma (v1)"; passam para o tema na Issue #6.
+const COLORS = { bg: '#FFFFFF', border: '#EEEFF1', text: '#1B1D1F', muted: '#5C6064' };
+const ACCENT: Record<ThemeMode, string> = { personal: '#B83A63', business: '#1F6F68' };
+
 /** Barra inferior: 4 destinos e o botão central de registrar (medidas de `docs/design/kit.css`). */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { t } = useTranslation();
-  const { color: colors } = useTheme().tokens;
+  const { mode } = useTheme();
 
   const items = TABS.map(({ route, label, Icon }) => {
     const target = state.routes.find(({ name }) => name === route);
     if (!target) return null;
     const { key } = target;
     const selected = state.routes[state.index] === target;
-    const color = selected ? colors.text : colors.muted;
+    const color = selected ? COLORS.text : COLORS.muted;
     const onPress = () => {
       const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
       if (!selected && !event.defaultPrevented) navigateToTab(key);
@@ -52,26 +56,16 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
       onPress={() => router.push('/transactions/new')}
       style={({ pressed }) => [
         styles.register,
-        { backgroundColor: colors.accent },
+        { backgroundColor: ACCENT[mode] },
         pressed && styles.pressed,
       ]}
     >
-      <Plus size={24} strokeWidth={2} color={colors.bg} />
+      <Plus size={24} strokeWidth={2} color={COLORS.bg} />
     </Pressable>
   );
 
   return (
-    <View
-      role="tablist"
-      style={[
-        styles.bar,
-        {
-          paddingBottom: insets.bottom,
-          backgroundColor: colors.bg,
-          borderTopColor: colors.navBorder,
-        },
-      ]}
-    >
+    <View role="tablist" style={[styles.bar, { paddingBottom: insets.bottom }]}>
       {[...items.slice(0, 2), register, ...items.slice(2)]}
     </View>
   );
@@ -85,7 +79,9 @@ const styles = StyleSheet.create({
     minHeight: 84,
     paddingTop: 14.5,
     paddingHorizontal: 16,
+    backgroundColor: COLORS.bg,
     borderTopWidth: 1,
+    borderTopColor: COLORS.border,
   },
   item: { width: 64, minHeight: 48, alignItems: 'center', gap: 4 },
   label: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
