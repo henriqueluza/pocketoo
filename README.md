@@ -79,6 +79,19 @@ O `google-services.json` identifica o projeto e traz uma chave de API restrita a
 
 O build nativo ainda depende de `android.package`, que fica para as Issues #2 e #53.
 
+### App Check
+
+`iniciarAppCheck()` (`src/shared/lib/firebase/appCheck.ts`) roda no `app/_layout.tsx` e escolhe o provedor pelo build:
+
+- Builds de release (`staging` e `production`, com `__DEV__` falso): Play Integrity.
+- Desenvolvimento (`__DEV__`): provedor `debug`.
+
+O token de depuração nunca passa pelo JS nem entra no repositório. Sem token configurado, o SDK nativo gera um e o escreve no logcat (procure `DebugAppCheckProvider` ou `Enter this debug secret into the allow list`). Se preferir um token fixo, defina `FIREBASE_APP_CHECK_DEBUG_TOKEN` no ambiente local antes do build Android (`.env*` já é ignorado pelo git); ele só vale em build depurável.
+
+Registre o token no console do Firebase: App Check → Apps → menu do app Android → Gerenciar tokens de depuração. Faça isso **só no projeto `pocketoo-staging`, nunca em `pocketoo-prod`**.
+
+Para os builds de release, o app precisa estar registrado no Play Integrity no mesmo console, com o SHA-256 do certificado de assinatura. É um passo humano e depende do `android.package` (Issues #2 e #53). Ligar a imposição (enforcement) do App Check em cada serviço também é decisão no console, fora do código.
+
 ## Composition root
 
 O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de todas as rotas, nesta ordem: i18n, container de dependências e tema. Dentro deles, as rotas ficam em um `Stack` sem cabeçalho. O código dos providers fica em `apps/mobile/src/shared/`, e cada um tem um ponto de extensão.
