@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  CurrencyMismatchError,
   Money,
   availableLimit,
   invoiceTotal,
@@ -80,5 +81,16 @@ describe('resumo a partir dos lançamentos', () => {
     expect(
       upcomingInstallmentsByMonth(ownInvoices, transactions, '2027-01').map((item) => item.month),
     ).toEqual(['2027-01', '2027-02']);
+  });
+
+  it('devolve zero sem lançamentos e recusa somar moedas diferentes', () => {
+    const inUsd = [expense('usd', Money.of(100, 'USD'), 'card-2027-01', 1)];
+
+    expect(usedLimit(card, invoices, [])).toEqual(brl(0));
+    expect(upcomingInstallmentsByMonth(invoices, [], '2026-12')).toEqual([]);
+    expect(() => usedLimit(card, invoices, inUsd)).toThrow(CurrencyMismatchError);
+    expect(() =>
+      upcomingInstallmentsByMonth(invoices, [...transactions, ...inUsd], '2027-01'),
+    ).toThrow(CurrencyMismatchError);
   });
 });
