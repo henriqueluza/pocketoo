@@ -50,6 +50,7 @@ const seed: Record<string, Data> = {
   'workspaces/pB': workspace('personal', { bia: 'owner' }),
   'workspaces/pA/transactions/t1': tx,
   'links/l1': link,
+  'links/invertido': { ...link, workspaceId: 'pA', fundingWorkspaceId: 'bA' },
   ...Object.fromEntries(writable.map((name) => [`workspaces/pA/${name}/d1`, { name: 'x' }])),
   ...Object.fromEntries(backendOnly.map((path) => [path, { plan: 'founder' }])),
 };
@@ -184,6 +185,7 @@ describe('formato do dinheiro', () => {
       updateDoc(doc(db, 'workspaces/pA/transactions/t1'), { amountMinor: 2500 }),
     );
     await assertFails(updateDoc(doc(db, 'workspaces/pA/transactions/t1'), { amountMinor: 25.5 }));
+    await assertFails(updateDoc(doc(db, 'workspaces/pA/transactions/t1'), { currency: 'USD' }));
     await assertSucceeds(setDoc(doc(db, 'workspaces/pA/recurring/r1'), { ...tx, name: 'Luz' }));
     await assertFails(setDoc(doc(db, 'workspaces/pA/recurring/r2'), { amountMinor: 9.99 }));
     await assertFails(setDoc(doc(db, 'workspaces/pA/debts/d2'), { currency: 'EUR' }));
@@ -215,6 +217,7 @@ describe('links (livro CPF↔CNPJ)', () => {
   it('membro de só um dos espaços não lê nem grava', async () => {
     const db = as('caio');
     await assertFails(getDoc(doc(db, 'links/l1')));
+    await assertFails(getDoc(doc(db, 'links/invertido')));
     await assertFails(getDocs(query(collection(db, 'links'), where('workspaceId', '==', 'bA'))));
     await assertFails(setDoc(doc(db, 'links/l2'), link));
     await assertFails(updateDoc(doc(db, 'links/l1'), { kind: 'reimbursement' }));
