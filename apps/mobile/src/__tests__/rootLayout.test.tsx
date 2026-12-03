@@ -21,7 +21,7 @@ function ChildRouteWithDependency() {
 
 const mockSlot = jest.fn();
 jest.mock('expo-router', () => ({ Stack: () => mockSlot() }));
-const mockUseFonts = jest.fn((_files: object): [boolean, Error | null] => [true, null]);
+const mockUseFonts = jest.fn<[boolean, Error | null], [object]>(() => [true, null]);
 jest.mock('expo-font', () => ({ useFonts: (files: object) => mockUseFonts(files) }));
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
 jest.mock('@/shared/lib/firebase', () => ({
