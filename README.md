@@ -196,7 +196,9 @@ Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas
 
 ### Imagens dos mascotes
 
-`apps/mobile/assets/mascotes/` guarda os WebP gerados a partir dos PNG de `docs/design/mascotes/`, com o nome `<nome>-<40|44|56|96>[@2x|@3x].webp`. Não edite à mão: quando os PNG mudarem, rode `bash scripts/gerar-mascotes.sh` (apaga e recria os WebP) e faça commit do resultado. `src/__tests__/mascotesAssets.test.ts` cobra os tamanhos e escalas de cada mascote (hoje são 12) e o teto de 1,5 MB da pasta.
+`apps/mobile/assets/mascotes/` guarda os WebP gerados a partir dos PNG de `docs/design/mascotes/`, com o nome `<nome>-<40|44|56|96>[@2x|@3x].webp`. Não edite à mão: quando os PNG mudarem, rode `bash scripts/gerar-mascotes.sh` (apaga e recria os WebP e o registro `apps/mobile/src/shared/ui/mascot/imagens.generated.ts`, também não editável à mão) e faça commit do resultado. `src/__tests__/mascotesAssets.test.ts` cobra os tamanhos e escalas de cada mascote (hoje são 12) e o teto de 1,5 MB da pasta; `src/shared/ui/mascot/__tests__/Mascote.test.tsx` cobra que o registro tenha todos os mascotes do design.
+
+Nas telas, use `<Mascote name={...} size={40 | 44 | 56 | 96} />` (de `@/shared/ui/mascot`) em vez de `require` direto; ele é decorativo para o leitor de tela. `mascotForCategory(categoria)` dá o mascote de uma categoria padrão e retorna `undefined` quando não há (`other`); nesse caso a tela mostra só a inicial.
 
 ## Limites de uso da IA (Functions)
 
