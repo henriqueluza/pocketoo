@@ -1,5 +1,6 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "module": "nodenext", "types": ["node", "jest"] },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts"],
+  "exclude": ["architecture/fixtures"]
 }
