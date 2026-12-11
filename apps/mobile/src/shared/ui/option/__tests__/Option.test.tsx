@@ -41,6 +41,15 @@ describe.each<ThemeMode>(['personal', 'business'])('Option no modo %s', (mode) =
     });
   });
 
+  it('o rótulo usa o token option do kit (16/22, peso 600)', async () => {
+    await show();
+    expect(screen.getByText('Mercado')).toHaveStyle({
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
+    });
+  });
+
   it('o subtítulo aparece e é lido junto com o rótulo', async () => {
     await show({ subtitle: 'Toda a família' });
     expect(screen.getByText('Toda a família')).toBeTruthy();

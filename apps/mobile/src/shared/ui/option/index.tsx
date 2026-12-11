@@ -47,7 +47,7 @@ export function Option({
     >
       <Checkbox checked={selected} round={kind === 'radio'} />
       <View style={styles.text}>
-        <Text style={[type.body, { color: color.text }]}>{label}</Text>
+        <Text style={[type.option, { color: color.text }]}>{label}</Text>
         {subtitle && (
           <Text style={[type.caption, styles.sub, { color: selected ? color.text : color.muted }]}>
             {subtitle}

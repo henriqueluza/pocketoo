@@ -36,6 +36,7 @@ export function Switch({ label, value, onValueChange, disabled = false }: Switch
       return;
     }
     Animated.timing(x, { toValue: to, duration: 160, useNativeDriver: true }).start();
+    return () => x.stopAnimation();
   }, [value, reduceMotion, x]);
 
   return (
@@ -46,7 +47,6 @@ export function Switch({ label, value, onValueChange, disabled = false }: Switch
       aria-disabled={disabled}
       disabled={disabled}
       onPress={() => onValueChange(!value)}
-      hitSlop={{ top: 10, bottom: 10, left: 0, right: 0 }}
       style={[styles.hit, { minHeight: touchTarget }]}
     >
       <Animated.View
