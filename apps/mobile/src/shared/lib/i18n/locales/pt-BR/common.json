@@ -16,6 +16,15 @@
     "warn": "Atenção: {{label}}",
     "over": "Acima do limite: {{label}}"
   },
+  "limitRow": {
+    "label": "{{name}}, gasto de {{spent}} em um limite de {{limit}}"
+  },
+  "entryRow": {
+    "expense": "{{name}}, {{subtitle}}, {{value}}",
+    "income": "{{name}}, {{subtitle}}, entrada de {{value}}",
+    "expenseNoSubtitle": "{{name}}, {{value}}",
+    "incomeNoSubtitle": "{{name}}, entrada de {{value}}"
+  },
   "header": {
     "back": "Voltar",
     "close": "Fechar"
