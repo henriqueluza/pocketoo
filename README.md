@@ -6,11 +6,14 @@ App Android de finanças para uma microempresa de eventos: controla o dinheiro p
 
 | Caminho | O que é |
 |---|---|
-| `apps/mobile` | App `@pocketoo/mobile`: Expo SDK 58 + Expo Router. `app/` contém só rotas; o código fica em `src/`, com uma pasta por feature em `src/features/` |
+| `apps/mobile` | App `@pocketoo/mobile`: Expo SDK 58 + Expo Router. `app/` contém só rotas; o código fica em `src/`, com uma pasta por feature em `src/features/`. Perfis de build em `eas.json` |
 | `packages/domain` | `@pocketoo/domain`: TypeScript puro (regras de dinheiro), consumido como fonte pelos outros workspaces |
 | `functions` | `@pocketoo/functions`: Cloud Functions for Firebase 2ª geração, região `southamerica-east1` |
 | `firestore.rules` | Regras do Firestore; por ora negam todo acesso |
+| `firestore.indexes.json` | Índices compostos do Firestore; por ora nenhum |
+| `hosting` | Arquivos do Firebase Hosting; por ora só `robots.txt`, que bloqueia indexação (as páginas legais dependem de revisão humana, Issue #77) |
 | `tests/rules` | Testes das Rules no Emulator do Firestore |
+| `tests/deploy` | Testes do workflow de staging, do `eas.json` e do pacote de Functions |
 
 Testes unitários ficam em `__tests__/*.test.ts(x)` dentro de `src/` de cada workspace (nunca em `apps/mobile/app/`).
 
@@ -38,6 +41,8 @@ npx jest --ci                          # ou: npm test
 npm run test:rules
 ```
 
+`npm run build -w @pocketoo/functions` monta `functions/lib`, o diretório de Functions enviado ao Firebase: `index.js` com o `@pocketoo/domain` embutido (esbuild) e um `package.json` só com as dependências de produção. Não há lockfile nesse pacote, então o Cloud Build resolve as dependências transitivas na hora da publicação.
+
 Em `apps/mobile`, também: `npx expo-doctor` e `npx expo export --platform android` (atalho: `npm run export:android -w @pocketoo/mobile`).
 
 ### Iniciar o app
@@ -46,7 +51,7 @@ Em `apps/mobile`, também: `npx expo-doctor` e `npx expo export --platform andro
 npm run start -w @pocketoo/mobile
 ```
 
-Sobe o Metro com `expo start --dev-client`: o app abre em um dev build, não no Expo Go. Esta fatia ainda não tem build nativo (EAS), então por ora não há como abrir o app em um aparelho; use os comandos de qualidade acima para validar.
+Sobe o Metro com `expo start --dev-client`: o app abre em um dev build, não no Expo Go. O dev build vem do perfil `development` do EAS, que depende da configuração única descrita em "Deploy em staging"; até ela existir não há como abrir o app em um aparelho, e a validação é pelos comandos de qualidade acima.
 
 ### Testes das Rules
 
@@ -68,17 +73,22 @@ O app usa o `@react-native-firebase`, que lê a configuração do projeto Fireba
 
 Como obter o arquivo: no console do Firebase, abra o projeto do ambiente, vá em Configurações do projeto → Seus apps → app Android e baixe o `google-services.json`. Salve em `apps/mobile/` com o nome da tabela. Os projetos ainda não existem (Issue #72); quem tem acesso a eles é o responsável pelo projeto.
 
-No EAS, o arquivo entra como variável de ambiente do tipo arquivo chamada `GOOGLE_SERVICES_JSON`, uma por ambiente; quando ela existe, o caminho dela vale no lugar do arquivo local. O `eas.json` chega na Issue #2 e precisa definir `APP_ENV` em cada perfil.
+No EAS, o arquivo entra como variável de ambiente do tipo arquivo chamada `GOOGLE_SERVICES_JSON`, uma por ambiente; quando ela existe, o caminho dela vale no lugar do arquivo local. Em `apps/mobile/eas.json`, os perfis `development` e `preview` definem `APP_ENV=staging` e usam os ambientes de mesmo nome do EAS.
 
-O `apps/mobile/app.config.ts` confere isso ao ser lido. Com `APP_ENV` definido e o arquivo ausente, qualquer comando do Expo para com a mensagem `Configuração do Firebase de <ambiente> não encontrada em <caminho>`; um valor diferente de `staging` e `production` para com `APP_ENV inválido`. Para conferir à mão:
+O `apps/mobile/app.config.ts` confere isso ao ser lido. Com `APP_ENV` definido e o arquivo ausente, qualquer comando do Expo para com a mensagem `Configuração do Firebase de <ambiente> não encontrada em <caminho>` (exceção abaixo); um valor diferente de `staging` e `production` para com `APP_ENV inválido`. Para conferir à mão:
 
 ```
 APP_ENV=staging npx expo config    # em apps/mobile
 ```
 
+| Variável lida pelo `app.config.ts` | Quem define | Efeito |
+|---|---|---|
+| `GOOGLE_SERVICES_JSON_ON_EAS=1` | quem só dispara o build no EAS (CI ou um humano) | aceita o `google-services.json` ausente na máquina que dispara; no builder do EAS (`EAS_BUILD=true`) ele continua obrigatório |
+| `EAS_PROJECT_ID` | quem dispara o build | vira `extra.eas.projectId`; no builder, o valor vem de `EAS_BUILD_PROJECT_ID`, definido pelo próprio EAS |
+
 O `google-services.json` identifica o projeto e traz uma chave de API restrita ao app; não é credencial de administrador, mas fica fora do git para o repositório não apontar para um ambiente real. Chave do Admin SDK, conta de serviço e a chave da Anthropic nunca entram no app nem no repositório (a da Anthropic fica no Secret Manager de cada projeto).
 
-O build nativo ainda depende de `android.package`, que fica para as Issues #2 e #53.
+O pacote Android é `com.pocketoo.app` (`android.package`). Ele só pode ser trocado até o primeiro envio à Play (Issue #80): confirme o nome antes de criar o app Android no Firebase.
 
 ### Crashlytics e privacidade
 
@@ -212,6 +222,119 @@ Toda chamada ao provedor de IA passa por `functions/src/aiGuard.ts`: a função 
 Valor ausente ou inválido cai no padrão. O contador fica em `aiUsage/{AAAA-MM}/daily/{AAAA-MM-DD}_{uid}`, escrito só pelo Admin SDK; o cliente não lê nem escreve esse caminho.
 
 Respostas que o app trata como "siga sem IA" (parser local): `resource-exhausted` com `details.reason = 'ai-daily-limit'` e `unavailable` com `details.reason = 'ai-unavailable'` (o contador não pôde ser lido). O teto mensal de gasto chega na Issue #104.
+
+## Deploy em staging
+
+O pipeline publica a `main` em staging: Rules, índices, Functions e Hosting no projeto `pocketoo-staging` e, em seguida, um build `preview` do app no EAS. O que ele faz e como opera está em `docs/infra.md`; como voltar atrás, em `docs/runbooks/rollback.md`.
+
+**O workflow ainda não está ativo**, porque agentes não escrevem em `.github/workflows`. A proposta está em `docs/infra/deploy-staging.workflow.yml`. Os passos abaixo são feitos uma única vez, por um humano. Dependem dos projetos Firebase (Issue #72) e da conta Expo (Issue #73).
+
+### 1. Google Cloud: OIDC (Workload Identity Federation)
+
+O GitHub Actions se autentica por OIDC: nenhuma chave JSON de service account é criada. Com uma conta que administre o projeto `pocketoo-staging`:
+
+```sh
+PROJECT_ID=pocketoo-staging
+REPO=henriqueluza/pocketoo
+SA="github-deploy@${PROJECT_ID}.iam.gserviceaccount.com"
+
+# APIs usadas pelo OIDC e pelo deploy, incluindo Functions de 2ª geração
+gcloud services enable --project="$PROJECT_ID" \
+  iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
+  cloudresourcemanager.googleapis.com serviceusage.googleapis.com \
+  firestore.googleapis.com firebaserules.googleapis.com firebasehosting.googleapis.com \
+  cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
+  run.googleapis.com eventarc.googleapis.com pubsub.googleapis.com storage.googleapis.com
+
+gcloud iam service-accounts create github-deploy \
+  --project="$PROJECT_ID" --display-name="Deploy pelo GitHub Actions"
+
+gcloud iam workload-identity-pools create github \
+  --project="$PROJECT_ID" --location=global --display-name="GitHub Actions"
+
+# a condição só admite tokens deste repositório, na branch main
+gcloud iam workload-identity-pools providers create-oidc pocketoo \
+  --project="$PROJECT_ID" --location=global --workload-identity-pool=github \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository == '${REPO}' && assertion.ref == 'refs/heads/main'"
+
+POOL=$(gcloud iam workload-identity-pools describe github \
+  --project="$PROJECT_ID" --location=global --format="value(name)")
+
+gcloud iam service-accounts add-iam-policy-binding "$SA" \
+  --project="$PROJECT_ID" --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/${POOL}/attribute.repository/${REPO}"
+
+# papéis da service account de deploy: ponto de partida, a ajustar no primeiro deploy
+for ROLE in roles/firebaserules.admin roles/datastore.indexAdmin roles/firebasehosting.admin \
+  roles/cloudfunctions.admin roles/iam.serviceAccountUser roles/serviceusage.serviceUsageConsumer \
+  roles/artifactregistry.reader; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${SA}" --role="$ROLE" --condition=None
+done
+
+# valor de GCP_WORKLOAD_IDENTITY_PROVIDER (passo 3)
+gcloud iam workload-identity-pools providers describe pocketoo \
+  --project="$PROJECT_ID" --location=global --workload-identity-pool=github --format="value(name)"
+```
+
+Se o primeiro deploy falhar por API desabilitada ou permissão faltando, a mensagem diz qual é: habilite a API ou acrescente o papel específico (nunca `Owner` ou `Editor`) e atualize esta lista.
+
+### 2. EAS (Expo)
+
+1. Crie o projeto na conta Expo, com o slug `pocketoo`, e copie o ID dele.
+2. Crie o app Android `com.pocketoo.app` no projeto Firebase `pocketoo-staging` e baixe o `google-services.json` (fora do repositório ou no caminho ignorado pelo git).
+3. Cadastre o arquivo como variável do tipo arquivo, nos ambientes `preview` e `development`, com visibilidade `sensitive` ou `secret`:
+
+```sh
+# em apps/mobile, com o eas-cli autenticado (login)
+EAS_PROJECT_ID=<id-do-projeto> npx --yes eas-cli@27.11.0 env:set \
+  --name GOOGLE_SERVICES_JSON --type file --value <caminho>/google-services.json \
+  --environment preview --environment development --visibility sensitive
+```
+
+4. Rode você a **primeira build `preview`, em modo interativo**, para o EAS gerar a keystore Android. O modo não interativo, usado pelo CI, não a gera.
+
+```sh
+# em apps/mobile
+EAS_PROJECT_ID=<id-do-projeto> GOOGLE_SERVICES_JSON_ON_EAS=1 \
+  npx --yes eas-cli@27.11.0 build --profile preview --platform android
+```
+
+O perfil `preview` declara o canal `preview` de EAS Update, mas o `expo-updates` ainda não está instalado: o EAS avisa disso no build e o canal não tem efeito (não há atualização OTA).
+
+### 3. GitHub: environment `staging`
+
+Em Settings → Environments, crie `staging`, restrinja as branches de deploy a `main` e cadastre:
+
+| Nome | Tipo | Valor |
+|---|---|---|
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | variável | nome completo do provider (`projects/<número>/locations/global/workloadIdentityPools/github/providers/pocketoo`) |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | variável | `github-deploy@pocketoo-staging.iam.gserviceaccount.com` |
+| `EAS_PROJECT_ID` | variável | ID do projeto no EAS |
+| `EXPO_TOKEN` | secret | token de acesso da conta Expo; vai direto para o GitHub, nunca para o chat ou o repositório |
+
+### 4. Ativar o workflow
+
+Em uma branch sua:
+
+```sh
+git mv docs/infra/deploy-staging.workflow.yml .github/workflows/deploy-staging.yml
+```
+
+Apague do topo do arquivo o cabeçalho "PROPOSTA" (as duas primeiras linhas de comentário), abra o PR e faça o merge. Os testes de `tests/deploy` passam a ler o arquivo ativo sozinhos. Se o workflow for ativado antes dos passos 1 a 3, ele falha em cada push na `main` com uma mensagem dizendo o que falta configurar.
+
+### 5. Quando existir a primeira Function
+
+Hoje nenhuma Function é exportada. Quando a primeira entrar, defina uma vez a cleanup policy do Artifact Registry; sem ela, o deploy não interativo termina em erro, mesmo com as Functions publicadas.
+
+```sh
+npx --no-install firebase functions:artifacts:setpolicy \
+  --location southamerica-east1 --project pocketoo-staging
+```
+
+O comando só funciona depois que o repositório de imagens existe, ou seja, depois da primeira tentativa de publicar Functions. Se essa execução falhar por isso, rode o comando e reexecute o workflow.
 
 ## Kit de agentes (template da software house)
 

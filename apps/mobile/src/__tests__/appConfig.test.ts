@@ -27,6 +27,20 @@ describe('resolveGoogleServicesFile', () => {
     );
   });
 
+  it('aceita o arquivo ausente em quem só dispara o build no EAS', () => {
+    const env = { APP_ENV: 'staging', GOOGLE_SERVICES_JSON_ON_EAS: '1' };
+    expect(resolveGoogleServicesFile(env, root, missing)).toBeUndefined();
+  });
+
+  it('exige o arquivo no builder do EAS mesmo com GOOGLE_SERVICES_JSON_ON_EAS', () => {
+    const env = { APP_ENV: 'staging', GOOGLE_SERVICES_JSON_ON_EAS: '1', EAS_BUILD: 'true' };
+    expect(() => resolveGoogleServicesFile(env, root, missing)).toThrow(/não encontrada/);
+  });
+
+  it('define o pacote Android', () => {
+    expect(config.android?.package).toBe('com.pocketoo.app');
+  });
+
   it('recusa um APP_ENV desconhecido', () => {
     expect(() => resolveGoogleServicesFile({ APP_ENV: 'prod' }, root, exists)).toThrow(
       'APP_ENV inválido: "prod". Use staging ou production.',
