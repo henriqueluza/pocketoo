@@ -57,8 +57,11 @@ export async function runAiCall<T extends { usage: AiUsage }>(
     blocked = await db.runTransaction(async (tx) => {
       const spent = await tx.get(monthRef);
       const today = await tx.get(dayRef);
-      // Comparações negadas: valor corrompido (NaN) bloqueia em vez de liberar.
-      if (!((spent.get('costNanoUsd') ?? 0) < budget)) return AI_UNAVAILABLE;
+      // Só campo ausente vale 0: `null`, texto ou NaN no mês bloqueiam em vez de liberar.
+      const stored: unknown = spent.get('costNanoUsd');
+      const cost = stored === undefined ? 0 : stored;
+      if (!(typeof cost === 'number' && cost < budget)) return AI_UNAVAILABLE;
+      // Comparação negada: contador diário corrompido também bloqueia.
       if (!((today.get('calls') ?? 0) < dailyLimit)) return AI_DAILY_LIMIT;
       tx.set(dayRef, { uid, calls: FieldValue.increment(1) }, { merge: true });
       return undefined;
