@@ -16,7 +16,7 @@ export interface MoneyAmountProps {
 }
 
 /** O valor falado: "menos 1.248 reais e 30 centavos". Fora do real, vale o texto formatado. */
-function spokenAmount(amount: Money, t: TFunction): string | undefined {
+export function spokenAmount(amount: Money, t: TFunction): string | undefined {
   if (amount.currency !== 'BRL') return undefined;
   const absolute = Math.abs(amount.amountMinor);
   const cents = absolute % 100;
