@@ -74,4 +74,13 @@ describe.each<ThemeMode>(['personal', 'business'])('Campos e chips no modo %s', 
       backgroundColor: color.accent,
     });
   });
+
+  it('chip: texto em peso 600 (type.label alt), como o .chip do kit', async () => {
+    await wrap(<Chip label="Hoje" selected={false} onPress={jest.fn()} />);
+    const { type } = themes[mode];
+    expect(screen.getByText('Hoje')).toHaveStyle({
+      fontFamily: type.label.altFontFamily,
+      fontWeight: '600',
+    });
+  });
 });

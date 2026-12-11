@@ -14,7 +14,7 @@ const HEIGHT = 36;
 /** Chip de escolha (`.chip` de `docs/design/kit.css`): `surface` desmarcado, `accent` marcado. */
 export function Chip({ label, selected, onPress }: ChipProps) {
   const { color, radius, touchTarget, type } = useTheme().tokens;
-  const { altFontFamily: fontFamily, altWeight: fontWeight } = type.body;
+  const { altFontFamily: fontFamily, altWeight: fontWeight } = type.label;
 
   return (
     <Pressable
@@ -44,6 +44,7 @@ export function Chip({ label, selected, onPress }: ChipProps) {
 const styles = StyleSheet.create({
   chip: {
     minHeight: HEIGHT,
+    minWidth: 48,
     paddingHorizontal: 14,
     justifyContent: 'center',
     alignSelf: 'flex-start',
