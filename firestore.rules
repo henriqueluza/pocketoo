@@ -1,8 +1,103 @@
 rules_version = '2';
+// Contrato de acesso do Pocketoo. Negar por padrão: caminho sem `match` próprio é negado.
+// Admin SDK (Cloud Functions) ignora estas regras; "só backend" = `allow write: if false`.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function roles() {
+      return ['owner', 'member'];
+    }
+    // Multimoeda está fora do escopo do MVP (PRD): ampliar esta lista é decisão de produto.
+    function currencies() {
+      return ['BRL'];
+    }
+    function hasRole(members) {
+      return signedIn() && members[request.auth.uid] in roles();
+    }
+    // Espaço inexistente ou sem o uid em `members` gera erro de avaliação, que nega.
+    function isMember(wid) {
+      return hasRole(get(/databases/$(database)/documents/workspaces/$(wid)).data.members);
+    }
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+    // Dinheiro: centavos inteiros + moeda da lista. Nunca float, nunca texto.
+    function validMoney(data, required) {
+      return (('amountMinor' in data) ? data.amountMinor is int : !required)
+        && (('currency' in data) ? data.currency in currencies() : !required);
+    }
+
+    match /users/{uid} {
+      allow read, create, update: if isSelf(uid);
+      // Exclusão de conta é da função deleteAccount (LGPD), nunca do cliente.
+    }
+
+    match /entitlements/{uid} {
+      allow read: if isSelf(uid);
+    }
+
+    match /insights/{uid}/items/{itemId} {
+      allow read: if isSelf(uid);
+    }
+
+    match /workspaces/{wid} {
+      function validWorkspace(data) {
+        return data.type in ['personal', 'business']
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 80
+          && data.baseCurrency in currencies();
+      }
+
+      allow read: if hasRole(resource.data.members);
+      // Quem cria entra como único dono; ninguém se inclui em espaço alheio.
+      allow create: if signedIn()
+        && validWorkspace(request.resource.data)
+        && request.resource.data.members.size() == 1
+        && request.resource.data.members[request.auth.uid] == 'owner';
+      // `members`, `type` e `baseCurrency` são imutáveis para o cliente (convite é da Fase 2, via backend).
+      allow update: if signedIn()
+        && resource.data.members[request.auth.uid] == 'owner'
+        && validWorkspace(request.resource.data)
+        && unchanged(['members', 'type', 'baseCurrency']);
+
+      match /{collectionId}/{docId} {
+        function clientWritable() {
+          return collectionId in
+            ['accounts', 'categories', 'projects', 'transactions', 'invoices', 'recurring', 'debts', 'budgets'];
+        }
+        function validDoc(data) {
+          return validMoney(data, collectionId == 'transactions')
+            && (collectionId != 'transactions' || data.kind in ['expense', 'income', 'transfer']);
+        }
+
+        // monthlyAggregates: leitura para membros, escrita só do backend.
+        allow read: if (clientWritable() || collectionId == 'monthlyAggregates') && isMember(wid);
+        allow create, update: if clientWritable() && isMember(wid) && validDoc(request.resource.data);
+        allow delete: if clientWritable() && isMember(wid);
+      }
+    }
+
+    // Livro CPF↔CNPJ: `workspaceId` é o espaço que teve o gasto, `fundingWorkspaceId` o que pagou.
+    match /links/{linkId} {
+      function memberOfBoth(data) {
+        return isMember(data.workspaceId) && isMember(data.fundingWorkspaceId);
+      }
+      function validLink(data) {
+        return data.workspaceId is string && data.fundingWorkspaceId is string
+          && data.workspaceId != data.fundingWorkspaceId
+          && data.kind in ['reimbursable', 'reimbursement', 'capital_contribution', 'withdrawal']
+          && validMoney(data, true);
+      }
+
+      allow read, delete: if memberOfBoth(resource.data);
+      allow create: if validLink(request.resource.data) && memberOfBoth(request.resource.data);
+      allow update: if memberOfBoth(resource.data)
+        && validLink(request.resource.data)
+        && unchanged(['workspaceId', 'fundingWorkspaceId']);
     }
   }
 }
