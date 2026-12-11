@@ -53,6 +53,7 @@ beforeEach(() => {
   Object.assign(mockFail, { read: false, write: false });
   jest.clearAllMocks();
   process.env.AI_DAILY_CALLS_PER_USER = '2';
+  delete process.env.AI_MONTHLY_BUDGET_USD;
 });
 
 it('recusa chamada sem Auth ou sem App Check', () => {
@@ -111,6 +112,32 @@ it('passou do teto mensal: IA desligada com código "siga sem IA" até o mês vi
   expect(provider).not.toHaveBeenCalled();
   jest.setSystemTime(new Date('2027-01-01T03:00:00Z')); // meia-noite em São Paulo
   await expect(runAiCall('u1', provider)).resolves.toBeDefined();
+});
+
+it('AI_MONTHLY_BUDGET_USD: 0 desliga a IA e um valor próprio vale no lugar do padrão', async () => {
+  process.env.AI_MONTHLY_BUDGET_USD = '0';
+  await expect(runAiCall('u1', provider)).rejects.toMatchObject({ code: 'failed-precondition' });
+  expect(provider).not.toHaveBeenCalled();
+  process.env.AI_MONTHLY_BUDGET_USD = '5';
+  mockDocs.set('aiUsage/2026-12', { costNanoUsd: 4e9 });
+  await expect(runAiCall('u1', provider)).resolves.toBeDefined();
+  mockDocs.set('aiUsage/2026-12', { costNanoUsd: 5e9 });
+  await expect(runAiCall('u1', provider)).rejects.toMatchObject({ code: 'failed-precondition' });
+});
+
+it('conta a leitura de cache como entrada cheia', async () => {
+  const usage = { input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 300 };
+  await runAiCall('u1', async () => ({ usage }));
+  expect(mockDocs.get('aiUsage/2026-12')).toMatchObject({
+    costNanoUsd: 310 * 100 + 20 * 500,
+    inputTokens: 310,
+  });
+});
+
+it('custo do mês nulo é ilegível e bloqueia sem chamar o provedor', async () => {
+  mockDocs.set('aiUsage/2026-12', { costNanoUsd: null });
+  await expect(runAiCall('u1', provider)).rejects.toMatchObject({ code: 'failed-precondition' });
+  expect(provider).not.toHaveBeenCalled();
 });
 
 it('nunca põe conteúdo nem uid da usuária no log', async () => {

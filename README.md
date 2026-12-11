@@ -210,7 +210,7 @@ Toda chamada ao provedor de IA passa por `functions/src/aiGuard.ts`: a função 
 
 Valor ausente ou inválido cai no padrão. O contador fica em `aiUsage/{AAAA-MM}/daily/{AAAA-MM-DD}_{uid}`, escrito só pelo Admin SDK; o cliente não lê nem escreve esse caminho.
 
-O gasto do mês fica em `aiUsage/{AAAA-MM}` (`costNanoUsd`, `inputTokens`, `outputTokens`, `calls`), somado a partir do `usage` que o provedor devolve.
+O gasto do mês fica em `aiUsage/{AAAA-MM}` (`costNanoUsd`, `inputTokens`, `outputTokens`, `calls`), somado a partir do `usage` que o provedor devolve. O custo é somado depois da resposta: chamadas simultâneas que começaram abaixo do teto podem passar dele, e chamada que falha no provedor ou cujo registro falha (`ai_usage_record_failed` no log) não entra na soma.
 
 Respostas que o app trata como "siga sem IA" (parser local): `resource-exhausted` com `details.reason = 'ai-daily-limit'`; `failed-precondition` com `details.reason = 'ai-unavailable'` (teto mensal atingido); `unavailable` com `details.reason = 'ai-unavailable'` (o estado do limite não pôde ser lido).
 
