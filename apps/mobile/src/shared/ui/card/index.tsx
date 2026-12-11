@@ -1,9 +1,15 @@
+import { createContext, useContext } from 'react';
 import { View, type ViewProps } from 'react-native';
 import { useTheme } from '@/shared/ui/theme';
 
 export interface CardProps extends ViewProps {
   readonly variant?: 'default' | 'soft' | 'highlight';
 }
+
+const CardVariantContext = createContext<NonNullable<CardProps['variant']>>('default');
+
+/** A variante do cartão em volta (`default` fora de um), para o conteúdo escolher as cores. */
+export const useCardVariant = () => useContext(CardVariantContext);
 
 /**
  * Cartão (`.card` de `docs/design/kit.css`): contorno, sem sombra. O texto dentro dele escolhe a
@@ -17,13 +23,15 @@ export function Card({ variant = 'default', style, ...props }: CardProps) {
     highlight: { backgroundColor: color.accent, borderColor: color.accent },
   }[variant];
   return (
-    <View
-      {...props}
-      style={[
-        { borderWidth: card.borderWidth, borderRadius: radius.card, padding: card.padding },
-        paint,
-        style,
-      ]}
-    />
+    <CardVariantContext.Provider value={variant}>
+      <View
+        {...props}
+        style={[
+          { borderWidth: card.borderWidth, borderRadius: radius.card, padding: card.padding },
+          paint,
+          style,
+        ]}
+      />
+    </CardVariantContext.Provider>
   );
 }

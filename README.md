@@ -154,7 +154,7 @@ i18next com `pt-BR` como único idioma e os textos embutidos no app. Nos compone
 
 Ponto de extensão para textos: os comuns a várias telas vão em `src/shared/lib/i18n/locales/pt-BR/common.json` (namespace padrão). Os de uma feature vão no `locales/pt-BR.json` dela, no namespace com o nome da pasta, acrescentado por `addNamespace()` no `register.ts` (repetir o nome lança erro). Na tela: `const { t } = useTranslation('limits');`.
 
-Ponto de extensão para idiomas: a lista `LANGUAGES` em `src/shared/lib/i18n/i18n.ts`. Com um idioma novo nela, o TypeScript passa a exigir a tradução dele em cada `addNamespace`; a do `common` precisa ser acrescentada à mão em `resources`, no mesmo arquivo, porque o tipo não a cobra. Plurais usam os sufixos do i18next (`_one`, `_other`). Dinheiro não passa pelo i18next: é formatado com `Intl.NumberFormat`.
+Ponto de extensão para idiomas: a lista `LANGUAGES` em `src/shared/lib/i18n/i18n.ts`. Com um idioma novo nela, o TypeScript passa a exigir a tradução dele em cada `addNamespace`; a do `common` precisa ser acrescentada à mão em `resources`, no mesmo arquivo, porque o tipo não a cobra. Plurais usam os sufixos do i18next (`_one`, `_other`). O número do dinheiro não passa pelo i18next: é formatado com `Intl.NumberFormat`. A exceção é a frase falada ao leitor de tela por `MoneyAmount` (`src/shared/ui/money-amount`), que usa as chaves `money.*` do `common.json` sem os sufixos de plural, porque no CLDR do português o zero é singular.
 
 ### Adicionar uma feature
 
