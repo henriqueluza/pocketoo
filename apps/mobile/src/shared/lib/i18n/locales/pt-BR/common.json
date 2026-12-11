@@ -19,5 +19,14 @@
   "header": {
     "back": "Voltar",
     "close": "Fechar"
+  },
+  "money": {
+    "real": "{{value}} real",
+    "reais": "{{value}} reais",
+    "millions": "{{value}} de reais",
+    "centavo": "{{value}} centavo",
+    "centavos": "{{value}} centavos",
+    "and": " e ",
+    "negative": "menos {{value}}"
   }
 }
