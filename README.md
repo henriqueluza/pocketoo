@@ -21,6 +21,7 @@ Testes unitários ficam em `__tests__/*.test.ts(x)` dentro de `src/` de cada wor
 
 - Node 24 (`.nvmrc`; mínimo 24.12.0).
 - Java 21 ou superior, necessário só para `npm run test:rules` (Emulator do Firestore).
+- `cwebp` (no macOS, `brew install webp`), necessário só para regerar as imagens dos mascotes.
 
 ## Instalação
 
@@ -89,6 +90,30 @@ O `google-services.json` identifica o projeto e traz uma chave de API restrita a
 
 O pacote Android é `com.pocketoo.app` (`android.package`). Ele só pode ser trocado até o primeiro envio à Play (Issue #80): confirme o nome antes de criar o app Android no Firebase.
 
+### Crashlytics e privacidade
+
+Os dados financeiros da usuária não podem sair do aparelho em relatos de erro. O `iniciarCrashlytics()` (`apps/mobile/src/shared/lib/firebase`) é chamado no `_layout.tsx` e coloca um filtro na frente do manipulador global de erros do Crashlytics. O relato leva só o tipo do erro, o código do Firebase (ex.: `firestore/permission-denied`) e os quadros da pilha; a mensagem do erro nunca é enviada. O filtro só é instalado quando a coleta está ligada (em desenvolvimento ela fica desligada).
+
+Regras para features novas:
+
+- Nunca chame `recordError`, `log`, `setAttribute` ou `setUserId` do Crashlytics diretamente com dados de lançamento ou da usuária. Erro não tratado já passa pelo filtro, e não há motivo para relatar mais que isso.
+- O app não tem analytics: `@react-native-firebase/analytics` fica fora do autolinking (`expo.autolinking.exclude` no `apps/mobile/package.json`; ele só existe como peer dependency do remote-config) e a permissão `com.google.android.gms.permission.AD_ID` é bloqueada em `android.blockedPermissions` no `app.config.ts`. Não remova nenhum dos dois. Para conferir: `npx expo-modules-autolinking react-native-config --platform android`.
+
+Risco residual: rejeição de promise não tratada. O manipulador do RN Firebase depende do `promise/setimmediate/rejection-tracking`, que não é acionado com Hermes (Promise nativa). Se o motor JavaScript mudar, reveja este ponto.
+
+### App Check
+
+`iniciarAppCheck()` (`src/shared/lib/firebase/appCheck.ts`) roda no `app/_layout.tsx` e escolhe o provedor pelo build:
+
+- Builds de release (`staging` e `production`, com `__DEV__` falso): Play Integrity.
+- Desenvolvimento (`__DEV__`): provedor `debug`.
+
+O token de depuração nunca passa pelo JS nem entra no repositório. Sem token configurado, o SDK nativo gera um e o escreve no logcat (procure `DebugAppCheckProvider` ou `Enter this debug secret into the allow list`). Se preferir um token fixo, defina `FIREBASE_APP_CHECK_DEBUG_TOKEN` no ambiente local antes do build Android (`.env*` já é ignorado pelo git); ele só vale em build depurável.
+
+Registre o token no console do Firebase: App Check → Apps → menu do app Android → Gerenciar tokens de depuração. Faça isso **só no projeto `pocketoo-staging`, nunca em `pocketoo-prod`**.
+
+Para os builds de release, o app precisa estar registrado no Play Integrity no mesmo console, com o SHA-256 do certificado de assinatura. É um passo humano e depende do `android.package` (Issues #2 e #53). Ligar a imposição (enforcement) do App Check em cada serviço também é decisão no console, fora do código.
+
 ## Composition root
 
 O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de todas as rotas, nesta ordem: i18n, container de dependências e tema. Dentro deles, as rotas ficam em um `Stack` sem cabeçalho. O código dos providers fica em `apps/mobile/src/shared/`, e cada um tem um ponto de extensão.
@@ -97,7 +122,21 @@ O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de 
 
 `useTheme()` devolve `{ mode, tokens, setMode }`. `mode` é `'personal'` (Pessoal, CPF) ou `'business'` (Empresa, CNPJ); o app começa em `'personal'` e `setMode` troca o modo para todas as telas.
 
-Ponto de extensão: `src/shared/ui/theme/theme.ts`. Hoje `ThemeTokens` é um tipo vazio e `themes` tem um objeto vazio por modo, porque nenhuma cor ou medida é definida antes da Issue #6. A #6 troca `ThemeTokens` pelos grupos de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)") e preenche `themes.personal` e `themes.business`; o provider e o `useTheme()` não mudam. O TypeScript exige os dois modos com o mesmo formato.
+Os tokens ficam em `src/shared/ui/theme/theme.ts`, com o mesmo formato (`ThemeTokens`) nos dois modos:
+
+- `tokens.color`: cores comuns mais o grupo de acento do modo (`accent`, `accentSoft`, `accentInk`, `onAccentMuted`).
+- `tokens.category`: cor de cada categoria (`home`, `market`, `restaurants`, `transport`, `subscriptions`, `leisure`, `health`, `events`, `shopping`, `other`), igual nos dois modos.
+- `tokens.type`: estilos de texto da tabela "Tipografia" (`amountXL`, `section`, `body`, `caption` etc.), cada um um `TextToken` de `typography.ts` com `fontSize`, `lineHeight`, `fontWeight`, `family`, `fontFamily`, `fontVariant` (algarismos tabulares) e, quando o estilo pede, `altWeight`, `altFontFamily`, `letterSpacing` e `cents` (com `fontFamily` próprio). `family` é o papel da fonte (`'text'` ou `'rounded'`) e `fontFamily` é o arquivo desse papel no peso do estilo: os títulos usam Nunito 700 (`'rounded'`) no Pessoal e Inter 600 (`'text'`) na Empresa. Ao usar o segundo peso, aplique `altFontFamily` junto. Os arquivos são carregados no layout raiz por `useAppFonts()` (`fonts.ts`); as rotas só desenham com as fontes prontas e, se o carregamento falhar, o app abre com a fonte do sistema ([ADR-0002](docs/architecture/pocketoo/ADR-0002-fontes.md)).
+- Forma e espaço (`shape.ts`): `tokens.radius`, `tokens.height`, `tokens.space`, `tokens.card` (contorno e preenchimento), `tokens.icon` (tamanho e traço) e `tokens.touchTarget` (alvo de toque mínimo). Entre os modos, só `radius.card` muda (20 no Pessoal, 16 na Empresa).
+
+```tsx
+const { tokens } = useTheme();
+<View style={{ backgroundColor: tokens.color.accentSoft }}>
+  <Text style={{ color: tokens.color.accentInk }}>…</Text>
+</View>;
+```
+
+Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e com a lista "Forma e espaço" dessa seção, e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, um estilo de texto ou uma medida, atualize o documento e o código juntos.
 
 ### Container de dependências (`src/shared/container`)
 
@@ -161,9 +200,13 @@ export default emptyScreen('Ajuda');
 
 A Issue de cada tela substitui o próprio arquivo de rota. O nome escrito direto no arquivo é uma exceção provisória à regra de i18n, que vale só para as rotas vazias. `src/__tests__/routes.test.tsx` guarda o caminho da rota de cada número do README: trocar o conteúdo do arquivo não mexe no teste; só renomear ou apagar a rota exige atualizar a lista dele.
 
-O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e as cores são constantes locais até a Issue #6. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
+O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e cores, medidas, ícones e o estilo do rótulo (`tokens.type.tab`) vêm de `useTheme().tokens`. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
+
+### Imagens dos mascotes
+
+`apps/mobile/assets/mascotes/` guarda os WebP gerados a partir dos PNG de `docs/design/mascotes/`, com o nome `<nome>-<40|44|56|96>[@2x|@3x].webp`. Não edite à mão: quando os PNG mudarem, rode `bash scripts/gerar-mascotes.sh` (apaga e recria os WebP) e faça commit do resultado. `src/__tests__/mascotesAssets.test.ts` cobra os tamanhos e escalas de cada mascote (hoje são 12) e o teto de 1,5 MB da pasta.
 
 ## Limites de uso da IA (Functions)
 

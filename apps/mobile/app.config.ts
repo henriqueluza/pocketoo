@@ -46,6 +46,8 @@ const config: ExpoConfig = {
   android: {
     package: 'com.pocketoo.app',
     googleServicesFile: resolveGoogleServicesFile(process.env, __dirname),
+    // Política de privacidade: sem analytics nem identificador de publicidade (Issue #4).
+    blockedPermissions: ['com.google.android.gms.permission.AD_ID'],
   },
   extra: easProjectId ? { eas: { projectId: easProjectId } } : {},
   plugins: [
