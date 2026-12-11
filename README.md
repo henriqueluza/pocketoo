@@ -208,10 +208,13 @@ Toda chamada ao provedor de IA passa por `functions/src/aiGuard.ts`: a função 
 |---|---|---|
 | `AI_DAILY_CALLS_PER_USER` | 30 | Chamadas de IA por usuária por dia (fuso de São Paulo). `0` desliga a IA |
 | `AI_MAX_OUTPUT_TOKENS` | 512 | Teto de tokens de saída entregue a cada chamada |
+| `AI_MONTHLY_BUDGET_USD` | 3 | Teto de gasto de IA no mês, em dólar; ao atingir, a IA fica desligada até o mês virar. `0` desliga a IA à mão |
 
 Valor ausente ou inválido cai no padrão. O contador fica em `aiUsage/{AAAA-MM}/daily/{AAAA-MM-DD}_{uid}`, escrito só pelo Admin SDK; o cliente não lê nem escreve esse caminho.
 
-Respostas que o app trata como "siga sem IA" (parser local): `resource-exhausted` com `details.reason = 'ai-daily-limit'` e `unavailable` com `details.reason = 'ai-unavailable'` (o contador não pôde ser lido). O teto mensal de gasto chega na Issue #104.
+O gasto do mês fica em `aiUsage/{AAAA-MM}` (`costNanoUsd`, `inputTokens`, `outputTokens`, `calls`), somado a partir do `usage` que o provedor devolve. O custo é somado depois da resposta: chamadas simultâneas que começaram abaixo do teto podem passar dele, e chamada que falha no provedor ou cujo registro falha (`ai_usage_record_failed` no log) não entra na soma.
+
+Respostas que o app trata como "siga sem IA" (parser local): `resource-exhausted` com `details.reason = 'ai-daily-limit'`; `failed-precondition` com `details.reason = 'ai-unavailable'` (teto mensal atingido); `unavailable` com `details.reason = 'ai-unavailable'` (o estado do limite não pôde ser lido).
 
 ## Kit de agentes (template da software house)
 
