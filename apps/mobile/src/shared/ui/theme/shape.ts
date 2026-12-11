@@ -15,6 +15,8 @@ function shape(cardRadius: number) {
     space: { screenMargin: 20, block: 20, formSection: 24 },
     card: { borderWidth: 1, padding: 20 },
     icon: { size: 24, fieldArrow: 18, strokeWidth: 2 },
+    // Lado do mascote → raio do canto ("Mascotes" do documento).
+    mascot: { 40: 12, 44: 14, 56: 16, 96: 24 },
     touchTarget: 48,
   } as const;
 }
