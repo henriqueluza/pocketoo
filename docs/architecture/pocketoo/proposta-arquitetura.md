@@ -53,7 +53,7 @@ App Expo (Android; iOS na Fase 2)
 
 ```
 users/{uid}                      perfil mínimo, locale, moeda preferida, consentimentos (versão + data)
-entitlements/{uid}               plano: "founder" | "free" | …   (escrita só pelo backend)
+entitlements/{uid}               { plan: "free" | "founder" }  (leitura só da dona; escrita só pelo backend; ausente ou desconhecido = "free")
 workspaces/{wid}                 type: personal|business, name, baseCurrency: "BRL", members: {uid: role}
   accounts/{id}                  conta, carteira, cartão (closingDay, dueDay, limitMinor)
   categories/{id}                nome, mascote, cor, customizada?
