@@ -60,6 +60,7 @@ export class Money {
  * As casas decimais vêm do `Intl` (2 para BRL, 0 para JPY), nunca de uma constante.
  * O valor vai ao `Intl` como texto decimal exato: dividir por 100 em ponto flutuante
  * erra o último centavo em valores muito altos.
+ * @throws {RangeError} quando `locale` não é uma tag BCP 47 válida (por exemplo `pt_BR`).
  */
 export function formatMoney(money: Money, locale: string): string {
   const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency: money.currency });

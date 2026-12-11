@@ -41,7 +41,7 @@ Requisitos que mais pesam na decisão:
 | Planilhas | Leitura de `.xlsx` no aparelho (SheetJS pela distribuição oficial, não o pacote `xlsx` desatualizado do npm) |
 | Flags e planos | Remote Config + documento `entitlements/{uid}` escrito só pelo backend |
 | i18n | i18next + `expo-localization`, só `pt-BR` agora; dinheiro via `Intl.NumberFormat` |
-| Fonte | Inter no Android (OFL); fonte do sistema (SF) no iOS na Fase 2. O Figma usa SF Pro e SF Pro Rounded, cuja licença não cobre Android: é a única divergência aceita entre código e Figma. Títulos do modo pessoal: a decidir na revisão do design (substituta arredondada com licença aberta) |
+| Fonte | **Substituído por [ADR-0002](ADR-0002-fontes.md).** Inter no Android (OFL); fonte do sistema (SF) no iOS na Fase 2. O Figma usa SF Pro e SF Pro Rounded, cuja licença não cobre Android: é a única divergência aceita entre código e Figma. Títulos do modo pessoal: a decidir na revisão do design (substituta arredondada com licença aberta) |
 | Testes | Jest (`jest-expo`) no app e no domínio; `@testing-library/react-native`; `@firebase/rules-unit-testing` no Emulator; Maestro para E2E dos fluxos críticos |
 
 **Desvio do padrão do portfólio (NestJS + Firebase):** mantemos Firebase, sem NestJS. São poucas funções pequenas; um servidor NestJS exigiria Cloud Run com custo fixo ou cold start, sem ganho. Se a Fase 2 trouxer uma API própria (Open Finance, por exemplo), NestJS entra com novo ADR.
