@@ -6,7 +6,7 @@ App Android de finanças para uma microempresa de eventos: controla o dinheiro p
 
 | Caminho | O que é |
 |---|---|
-| `apps/mobile` | App `@pocketoo/mobile`: Expo SDK 58 + Expo Router. `app/` contém só rotas; o código fica em `src/` |
+| `apps/mobile` | App `@pocketoo/mobile`: Expo SDK 58 + Expo Router. `app/` contém só rotas; o código fica em `src/`, com uma pasta por feature em `src/features/` |
 | `packages/domain` | `@pocketoo/domain`: TypeScript puro (regras de dinheiro), consumido como fonte pelos outros workspaces |
 | `functions` | `@pocketoo/functions`: Cloud Functions for Firebase 2ª geração, região `southamerica-east1` |
 | `firestore.rules` | Regras do Firestore; por ora negam todo acesso |
@@ -18,6 +18,7 @@ Testes unitários ficam em `__tests__/*.test.ts(x)` dentro de `src/` de cada wor
 
 - Node 24 (`.nvmrc`; mínimo 24.12.0).
 - Java 21 ou superior, necessário só para `npm run test:rules` (Emulator do Firestore).
+- `cwebp` (no macOS, `brew install webp`), necessário só para regerar as imagens dos mascotes.
 
 ## Instalação
 
@@ -55,9 +56,160 @@ Sobe o Metro com `expo start --dev-client`: o app abre em um dev build, não no 
 
 O workflow `.github/workflows/ci.yml` (job `validate`) roda em todo PR para `main`: `npm ci`, os comandos de qualidade acima, `npx expo-doctor` e `npx expo export --platform android`. Usa o Node do `.nvmrc` e Java 21 (Emulator do Firestore); as actions são fixadas por SHA. `.github/workflows` é protegido para agentes: mudança em workflow precisa de autorização explícita na Issue.
 
-Configuração do Firebase por ambiente, fronteiras de import no ESLint, composition root e a estrutura das features chegam nas Issues de continuação da #1.
+## Configuração do Firebase por ambiente
+
+O app usa o `@react-native-firebase`, que lê a configuração do projeto Firebase no arquivo `google-services.json` durante o build nativo. Cada ambiente tem o seu arquivo, e nenhum deles vai para o git (o `.gitignore` cobre `google-services*.json`).
+
+| `APP_ENV` | Projeto Firebase | Arquivo esperado |
+|---|---|---|
+| (vazio) | nenhum | nenhum: serve para testes, `expo-doctor` e `expo export`, que não fazem build nativo |
+| `staging` | `pocketoo-staging` | `apps/mobile/google-services.staging.json` |
+| `production` | `pocketoo-prod` | `apps/mobile/google-services.production.json` |
+
+Como obter o arquivo: no console do Firebase, abra o projeto do ambiente, vá em Configurações do projeto → Seus apps → app Android e baixe o `google-services.json`. Salve em `apps/mobile/` com o nome da tabela. Os projetos ainda não existem (Issue #72); quem tem acesso a eles é o responsável pelo projeto.
+
+No EAS, o arquivo entra como variável de ambiente do tipo arquivo chamada `GOOGLE_SERVICES_JSON`, uma por ambiente; quando ela existe, o caminho dela vale no lugar do arquivo local. O `eas.json` chega na Issue #2 e precisa definir `APP_ENV` em cada perfil.
+
+O `apps/mobile/app.config.ts` confere isso ao ser lido. Com `APP_ENV` definido e o arquivo ausente, qualquer comando do Expo para com a mensagem `Configuração do Firebase de <ambiente> não encontrada em <caminho>`; um valor diferente de `staging` e `production` para com `APP_ENV inválido`. Para conferir à mão:
+
+```
+APP_ENV=staging npx expo config    # em apps/mobile
+```
+
+O `google-services.json` identifica o projeto e traz uma chave de API restrita ao app; não é credencial de administrador, mas fica fora do git para o repositório não apontar para um ambiente real. Chave do Admin SDK, conta de serviço e a chave da Anthropic nunca entram no app nem no repositório (a da Anthropic fica no Secret Manager de cada projeto).
+
+O build nativo ainda depende de `android.package`, que fica para as Issues #2 e #53.
+
+### Crashlytics e privacidade
+
+Os dados financeiros da usuária não podem sair do aparelho em relatos de erro. O `iniciarCrashlytics()` (`apps/mobile/src/shared/lib/firebase`) é chamado no `_layout.tsx` e coloca um filtro na frente do manipulador global de erros do Crashlytics. O relato leva só o tipo do erro, o código do Firebase (ex.: `firestore/permission-denied`) e os quadros da pilha; a mensagem do erro nunca é enviada. O filtro só é instalado quando a coleta está ligada (em desenvolvimento ela fica desligada).
+
+Regras para features novas:
+
+- Nunca chame `recordError`, `log`, `setAttribute` ou `setUserId` do Crashlytics diretamente com dados de lançamento ou da usuária. Erro não tratado já passa pelo filtro, e não há motivo para relatar mais que isso.
+- O app não tem analytics: `@react-native-firebase/analytics` fica fora do autolinking (`expo.autolinking.exclude` no `apps/mobile/package.json`; ele só existe como peer dependency do remote-config) e a permissão `com.google.android.gms.permission.AD_ID` é bloqueada em `android.blockedPermissions` no `app.config.ts`. Não remova nenhum dos dois. Para conferir: `npx expo-modules-autolinking react-native-config --platform android`.
+
+Risco residual: rejeição de promise não tratada. O manipulador do RN Firebase depende do `promise/setimmediate/rejection-tracking`, que não é acionado com Hermes (Promise nativa). Se o motor JavaScript mudar, reveja este ponto.
+
+### App Check
+
+`iniciarAppCheck()` (`src/shared/lib/firebase/appCheck.ts`) roda no `app/_layout.tsx` e escolhe o provedor pelo build:
+
+- Builds de release (`staging` e `production`, com `__DEV__` falso): Play Integrity.
+- Desenvolvimento (`__DEV__`): provedor `debug`.
+
+O token de depuração nunca passa pelo JS nem entra no repositório. Sem token configurado, o SDK nativo gera um e o escreve no logcat (procure `DebugAppCheckProvider` ou `Enter this debug secret into the allow list`). Se preferir um token fixo, defina `FIREBASE_APP_CHECK_DEBUG_TOKEN` no ambiente local antes do build Android (`.env*` já é ignorado pelo git); ele só vale em build depurável.
+
+Registre o token no console do Firebase: App Check → Apps → menu do app Android → Gerenciar tokens de depuração. Faça isso **só no projeto `pocketoo-staging`, nunca em `pocketoo-prod`**.
+
+Para os builds de release, o app precisa estar registrado no Play Integrity no mesmo console, com o SHA-256 do certificado de assinatura. É um passo humano e depende do `android.package` (Issues #2 e #53). Ligar a imposição (enforcement) do App Check em cada serviço também é decisão no console, fora do código.
+
+## Composition root
+
+O layout raiz (`apps/mobile/app/_layout.tsx`) monta três providers em volta de todas as rotas, nesta ordem: i18n, container de dependências e tema. Dentro deles, as rotas ficam em um `Stack` sem cabeçalho. O código dos providers fica em `apps/mobile/src/shared/`, e cada um tem um ponto de extensão.
+
+### Tema (`src/shared/ui/theme`)
+
+`useTheme()` devolve `{ mode, tokens, setMode }`. `mode` é `'personal'` (Pessoal, CPF) ou `'business'` (Empresa, CNPJ); o app começa em `'personal'` e `setMode` troca o modo para todas as telas.
+
+Os tokens ficam em `src/shared/ui/theme/theme.ts`, com o mesmo formato (`ThemeTokens`) nos dois modos:
+
+- `tokens.color`: cores comuns mais o grupo de acento do modo (`accent`, `accentSoft`, `accentInk`, `onAccentMuted`).
+- `tokens.category`: cor de cada categoria (`home`, `market`, `restaurants`, `transport`, `subscriptions`, `leisure`, `health`, `events`, `shopping`, `other`), igual nos dois modos.
+- `tokens.type`: estilos de texto da tabela "Tipografia" (`amountXL`, `section`, `body`, `caption` etc.), cada um um `TextToken` de `typography.ts` com `fontSize`, `lineHeight`, `fontWeight`, `family`, `fontFamily`, `fontVariant` (algarismos tabulares) e, quando o estilo pede, `altWeight`, `altFontFamily`, `letterSpacing` e `cents` (com `fontFamily` próprio). `family` é o papel da fonte (`'text'` ou `'rounded'`) e `fontFamily` é o arquivo desse papel no peso do estilo: os títulos usam Nunito 700 (`'rounded'`) no Pessoal e Inter 600 (`'text'`) na Empresa. Ao usar o segundo peso, aplique `altFontFamily` junto. Os arquivos são carregados no layout raiz por `useAppFonts()` (`fonts.ts`); as rotas só desenham com as fontes prontas e, se o carregamento falhar, o app abre com a fonte do sistema ([ADR-0002](docs/architecture/pocketoo/ADR-0002-fontes.md)).
+- Forma e espaço (`shape.ts`): `tokens.radius`, `tokens.height`, `tokens.space`, `tokens.card` (contorno e preenchimento), `tokens.icon` (tamanho e traço) e `tokens.touchTarget` (alvo de toque mínimo). Entre os modos, só `radius.card` muda (20 no Pessoal, 16 na Empresa).
+
+```tsx
+const { tokens } = useTheme();
+<View style={{ backgroundColor: tokens.color.accentSoft }}>
+  <Text style={{ color: tokens.color.accentInk }}>…</Text>
+</View>;
+```
+
+Os valores vêm de `docs/design/pocketoo.md` ("Tokens lidos do Figma (v1)"). `__tests__/tokens.test.ts` compara o código com as tabelas "Cor" e "Tipografia" e com a lista "Forma e espaço" dessa seção, e verifica contraste AA nos pares texto/fundo listados no próprio teste; ao mudar uma cor, um estilo de texto ou uma medida, atualize o documento e o código juntos.
+
+### Container de dependências (`src/shared/container`)
+
+É por onde uma tela ou um hook recebe a implementação de uma porta (repositório, relógio, cliente das Functions) sem importar o SDK.
+
+```ts
+// quem define a dependência: uma chave tipada
+export const CLOCK = createToken<Clock>('Clock');
+
+// módulo de registro: uma função que recebe o registro
+export const register: DependencyModule = (registry) => {
+  registry.register(CLOCK, () => systemClock);
+  registry.register(WORKSPACES, (resolver) => new FirestoreWorkspaces(resolver.resolve(CLOCK)));
+};
+
+// quem usa, dentro de um componente ou hook
+const clock = useDependency(CLOCK);
+```
+
+Ponto de extensão: o `register` de cada feature (ver "Adicionar uma feature"). O layout raiz passa todos a `createContainer(loadModules(featureContext))`, sem lista mantida à mão. O container só resolve o que os módulos registraram: cria cada dependência na primeira vez que ela é pedida e reaproveita a mesma instância depois. A ordem dos módulos não importa. Registrar a mesma chave duas vezes, pedir uma chave sem registro ou fechar um ciclo entre dependências lança erro com o nome da chave. A chave de uma porta usada por mais de uma feature fica em `src/shared/`, porque uma feature não importa outra. Em teste, monte um container só com os módulos falsos necessários e passe-o a `<ContainerProvider container={...}>`.
+
+### i18n (`src/shared/lib/i18n`)
+
+i18next com `pt-BR` como único idioma e os textos embutidos no app. Nos componentes, use `useTranslation()` do `react-i18next`. Texto visível nunca é escrito direto na tela.
+
+Ponto de extensão para textos: os comuns a várias telas vão em `src/shared/lib/i18n/locales/pt-BR/common.json` (namespace padrão). Os de uma feature vão no `locales/pt-BR.json` dela, no namespace com o nome da pasta, acrescentado por `addNamespace()` no `register.ts` (repetir o nome lança erro). Na tela: `const { t } = useTranslation('limits');`.
+
+Ponto de extensão para idiomas: a lista `LANGUAGES` em `src/shared/lib/i18n/i18n.ts`. Com um idioma novo nela, o TypeScript passa a exigir a tradução dele em cada `addNamespace`; a do `common` precisa ser acrescentada à mão em `resources`, no mesmo arquivo, porque o tipo não a cobra. Plurais usam os sufixos do i18next (`_one`, `_other`). Dinheiro não passa pelo i18next: é formatado com `Intl.NumberFormat`.
+
+### Adicionar uma feature
+
+Basta criar a pasta; nenhum arquivo compartilhado é editado.
+
+1. Crie `apps/mobile/src/features/<nome>/locales/pt-BR.json` com os textos da feature (`{}` enquanto não houver nenhum).
+2. Crie `apps/mobile/src/features/<nome>/register.ts`, que acrescenta o namespace com o nome da pasta e exporta `register`:
+
+```ts
+import type { DependencyModule } from '@/shared/container';
+import { addNamespace } from '@/shared/lib/i18n';
+import ptBR from './locales/pt-BR.json';
+
+addNamespace('<nome>', { 'pt-BR': ptBR });
+
+// registre aqui as dependências da feature; sem nenhuma, o corpo fica vazio
+export const register: DependencyModule = () => {};
+```
+
+O layout raiz encontra o arquivo por `apps/mobile/featureContext.ts` (`require.context` do Metro) e o carrega com `loadModules`; um `register.ts` sem o export `register` lança erro com o caminho do arquivo. `src/__tests__/features.test.ts` cobra a convenção: toda pasta em `src/features/` precisa ter `register.ts`, `locales/pt-BR.json` e o namespace com o próprio nome.
+
+Já existem as pastas das features do ADR-0001 (`auth`, `workspaces`, `transactions`, `cards`, `recurring`, `debts`, `limits`, `quick-entry`, `onboarding`, `summaries`, `import`, `settings`) e `planos`, todas com módulo de registro vazio e sem textos.
+
+### Rotas e barra inferior
+
+`apps/mobile/app/` tem uma rota para cada uma das 53 telas de `docs/design/telas/README.md`. Enquanto a tela não é construída, o arquivo só mostra o nome dela:
+
+```ts
+import { emptyScreen } from '@/shared/ui/screen';
+
+export default emptyScreen('Ajuda');
+```
+
+A Issue de cada tela substitui o próprio arquivo de rota. O nome escrito direto no arquivo é uma exceção provisória à regra de i18n, que vale só para as rotas vazias. `src/__tests__/routes.test.tsx` guarda o caminho da rota de cada número do README: trocar o conteúdo do arquivo não mexe no teste; só renomear ou apagar a rota exige atualizar a lista dele.
+
+O grupo `app/(tabs)/` tem quatro abas: `index` (Início, tela 01), `cards` (24), `summaries` (05) e `more` (46). A barra é própria (`src/shared/ui/navigation/TabBar.tsx`), com um botão central que abre `/transactions/new` (tela 03). Os textos dela ficam em `common.json` (`tabs.*`) e cores, medidas, ícones e o estilo do rótulo (`tokens.type.tab`) vêm de `useTheme().tokens`. Uma aba nova precisa de um `Tabs.Screen` em `app/(tabs)/_layout.tsx` e de uma entrada na lista `TABS` da barra.
 
 Design: `docs/design/pocketoo.md` (tokens e regras), `docs/design/telas/` (telas), `docs/design/mascotes/`, `docs/design/kit.css`.
+
+### Imagens dos mascotes
+
+`apps/mobile/assets/mascotes/` guarda os WebP gerados a partir dos PNG de `docs/design/mascotes/`, com o nome `<nome>-<40|44|56|96>[@2x|@3x].webp`. Não edite à mão: quando os PNG mudarem, rode `bash scripts/gerar-mascotes.sh` (apaga e recria os WebP) e faça commit do resultado. `src/__tests__/mascotesAssets.test.ts` cobra os tamanhos e escalas de cada mascote (hoje são 12) e o teto de 1,5 MB da pasta.
+
+## Limites de uso da IA (Functions)
+
+Toda chamada ao provedor de IA passa por `functions/src/aiGuard.ts`: a função chamável usa `AI_CALLABLE_OPTIONS` (App Check obrigatório, `maxInstances` 2), identifica quem chamou com `requireAiCaller(request)` e chama o provedor dentro de `runAiCall(uid, call)`.
+
+| Variável de ambiente das Functions | Padrão | Efeito |
+|---|---|---|
+| `AI_DAILY_CALLS_PER_USER` | 30 | Chamadas de IA por usuária por dia (fuso de São Paulo). `0` desliga a IA |
+| `AI_MAX_OUTPUT_TOKENS` | 512 | Teto de tokens de saída entregue a cada chamada |
+
+Valor ausente ou inválido cai no padrão. O contador fica em `aiUsage/{AAAA-MM}/daily/{AAAA-MM-DD}_{uid}`, escrito só pelo Admin SDK; o cliente não lê nem escreve esse caminho.
+
+Respostas que o app trata como "siga sem IA" (parser local): `resource-exhausted` com `details.reason = 'ai-daily-limit'` e `unavailable` com `details.reason = 'ai-unavailable'` (o contador não pôde ser lido). O teto mensal de gasto chega na Issue #104.
 
 ## Kit de agentes (template da software house)
 
