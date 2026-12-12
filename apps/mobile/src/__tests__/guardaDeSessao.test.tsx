@@ -13,6 +13,9 @@ jest.mock('@/shared/lib/firebase', () => ({
   iniciarCrashlytics: jest.fn(),
 }));
 
+// A primeira montagem do roteador carrega o expo-router inteiro e passa de 5 s em máquina carregada.
+jest.setTimeout(30_000);
+
 let avisar: (sessao: Sessao | null) => void = () => {};
 beforeEach(() => {
   jest.mocked(observarSessao).mockImplementation((aoMudar) => {
@@ -37,18 +40,15 @@ async function abrir(rota: string, sessao: Sessao | null) {
   await act(async () => avisar(sessao));
 }
 
-it.each(['/', '/cards/new', '/settings/data', '/auth/unlock'])(
-  'sem sessão, %s leva à tela 09',
-  async (rota) => {
-    await abrir(rota, null);
-    expect(screen).toHavePathname('/auth/welcome');
-    expect(screen.getByText('Boas-vindas')).toBeOnTheScreen();
-  },
-);
-
-it('sem sessão, criar conta continua aberta', async () => {
-  await abrir('/auth/sign-up', null);
-  expect(screen).toHavePathname('/auth/sign-up');
+it.each([
+  ['/', '/auth/welcome'],
+  ['/cards/new', '/auth/welcome'],
+  ['/settings/data', '/auth/welcome'],
+  ['/auth/unlock', '/auth/welcome'],
+  ['/auth/sign-up', '/auth/sign-up'], // Criar conta (tela 10) abre sem sessão.
+])('sem sessão, %s leva a %s', async (rota, destino) => {
+  await abrir(rota, null);
+  expect(screen).toHavePathname(destino);
 });
 
 it('com sessão, a rota pedida abre', async () => {

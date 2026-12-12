@@ -6,20 +6,12 @@ const email = z.email().max(254);
 const senha = z.string().min(SENHA_MINIMA).max(128);
 
 const entrada = z.object({ email, senha });
-const cadastro = z.object({ nome: z.string().trim().min(1).max(60), email, senha });
 
 export type Entrada = z.infer<typeof entrada>;
-export type Cadastro = z.infer<typeof cadastro>;
 
 // Motivos que a tela pode mostrar. Nenhum diz se o e-mail tem conta (proteção contra enumeração).
 export type MotivoDaFalha =
-  | 'credenciais-invalidas'
-  | 'cadastro-nao-concluido'
-  | 'dados-invalidos'
-  | 'senha-fraca'
-  | 'sem-internet'
-  | 'muitas-tentativas'
-  | 'erro-inesperado';
+  'credenciais-invalidas' | 'sem-internet' | 'muitas-tentativas' | 'erro-inesperado';
 
 const MOTIVOS = new Map<string, MotivoDaFalha>(
   Object.entries({
@@ -29,9 +21,6 @@ const MOTIVOS = new Map<string, MotivoDaFalha>(
     'auth/wrong-password': 'credenciais-invalidas',
     'auth/user-disabled': 'credenciais-invalidas',
     'auth/invalid-email': 'credenciais-invalidas',
-    'auth/email-already-in-use': 'cadastro-nao-concluido',
-    'auth/account-exists-with-different-credential': 'cadastro-nao-concluido',
-    'auth/weak-password': 'senha-fraca',
     'auth/network-request-failed': 'sem-internet',
     'auth/too-many-requests': 'muitas-tentativas',
   } satisfies Record<string, MotivoDaFalha>),
@@ -50,13 +39,6 @@ export function validarEntrada(dados: Entrada): Entrada {
   const resultado = entrada.safeParse(dados);
   if (!resultado.success) throw new FalhaDeAutenticacao('credenciais-invalidas');
   return resultado.data;
-}
-
-export function validarCadastro(dados: Cadastro): Cadastro {
-  const resultado = cadastro.safeParse(dados);
-  if (resultado.success) return resultado.data;
-  const senhaCurta = resultado.error.issues.some((issue) => issue.path[0] === 'senha');
-  throw new FalhaDeAutenticacao(senhaCurta ? 'senha-fraca' : 'dados-invalidos');
 }
 
 export function falhaDe(erro: unknown): FalhaDeAutenticacao {

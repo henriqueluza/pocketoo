@@ -1,22 +1,12 @@
 import {
-  createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
-  updateProfile,
 } from '@react-native-firebase/auth';
 import { clearPersistence, getFirestore, terminate } from '@react-native-firebase/firestore';
 import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
-import {
-  falhaDe,
-  sessaoDe,
-  validarCadastro,
-  validarEntrada,
-  type Cadastro,
-  type Entrada,
-  type Sessao,
-} from '../model/credenciais';
+import { falhaDe, sessaoDe, validarEntrada, type Entrada, type Sessao } from '../model/credenciais';
 
 // A sessão do app fica no Keystore pelo expo-secure-store; sem ela o app volta à tela 09,
 // mesmo que o Firebase ainda lembre a conta. Nunca guarda senha nem token.
@@ -35,18 +25,6 @@ export async function entrarComEmail(dados: Entrada): Promise<void> {
     const { email, senha } = validarEntrada(dados);
     const { user } = await signInWithEmailAndPassword(getAuth(), email, senha);
     await guardarSessao({ uid: user.uid, provedor: 'email' });
-  } catch (erro) {
-    throw falhaDe(erro);
-  }
-}
-
-export async function criarContaComEmail(dados: Cadastro): Promise<void> {
-  try {
-    const { nome, email, senha } = validarCadastro(dados);
-    const { user } = await createUserWithEmailAndPassword(getAuth(), email, senha);
-    // A conta já existe: a sessão vem antes do nome para uma falha aqui não deixá-la sem entrar.
-    await guardarSessao({ uid: user.uid, provedor: 'email' });
-    await updateProfile(user, { displayName: nome });
   } catch (erro) {
     throw falhaDe(erro);
   }
