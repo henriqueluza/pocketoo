@@ -1,1 +1,53 @@
-{}
+{
+  "quiz": {
+    "contagem": "{{passo}} de {{total}}",
+    "continuar": "Continuar",
+    "pular": "Pular por agora",
+    "problemas": {
+      "titulo": "O que mais te atrapalha hoje com o dinheiro?",
+      "fala": "Pode marcar mais de uma. Com isso eu já monto seus limites.",
+      "opcoes": {
+        "misturo": "Misturo as contas da empresa e as minhas",
+        "eventos": "Gasto mais do que devia nos eventos",
+        "semRumo": "Não sei para onde o dinheiro vai",
+        "esqueco": "Esqueço datas de fatura e parcelas"
+      }
+    },
+    "habitos": {
+      "titulo": "Como você anota seus gastos hoje?",
+      "fala": "Não tem resposta certa. É só para eu te lembrar na hora boa.",
+      "opcoes": {
+        "naoAnoto": "Não anoto",
+        "celular": "Anoto de vez em quando no celular",
+        "planilha": "Começo uma planilha e abandono",
+        "cabeca": "Guardo tudo de cabeça"
+      }
+    },
+    "metas": {
+      "titulo": "O que você quer conquistar nos próximos meses?",
+      "fala": "Suas metas viram os objetivos de cada semana.",
+      "valor": "Quanto quer guardar por mês?",
+      "valorExemplo": "R$ 200,00",
+      "opcoes": {
+        "reserva": "Montar uma reserva de emergência",
+        "divida": "Quitar o cartão ou uma dívida",
+        "eventos": "Gastar menos nos eventos"
+      }
+    },
+    "empresa": {
+      "titulo": "Conte um pouco da sua empresa",
+      "fala": "Com isso eu já crio as categorias da empresa.",
+      "nome": "Nome",
+      "ramoTitulo": "O que ela faz",
+      "dinheiroProprioTitulo": "Você paga gastos da empresa com dinheiro seu?",
+      "semEmpresa": "Não tenho empresa",
+      "ramo": {
+        "eventos": "Eventos",
+        "comercio": "Comércio",
+        "servicos": "Serviços",
+        "outro": "Outro"
+      },
+      "dinheiroProprio": { "sempre": "Sempre", "asVezes": "Às vezes", "nunca": "Nunca" }
+    }
+  }
+}
