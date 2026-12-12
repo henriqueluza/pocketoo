@@ -1,2 +1,3 @@
-import { emptyScreen } from '@/shared/ui/screen';
-export default emptyScreen('Ajuda');
+import { AjudaScreen } from '@/features/ajuda';
+
+export default AjudaScreen;

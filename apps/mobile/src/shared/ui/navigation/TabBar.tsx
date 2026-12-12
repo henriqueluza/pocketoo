@@ -3,12 +3,13 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { ChartNoAxesColumn, CreditCard, House, Menu, Plus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SpotlightTarget } from '@/shared/ui/spotlight';
 import { useTheme } from '@/shared/ui/theme';
 
 const TABS = [
   { route: 'index', label: 'tabs.home', Icon: House },
-  { route: 'cards', label: 'tabs.cards', Icon: CreditCard },
-  { route: 'summaries', label: 'tabs.summaries', Icon: ChartNoAxesColumn },
+  { route: 'cards', label: 'tabs.cards', Icon: CreditCard, spot: 'cartoes' },
+  { route: 'summaries', label: 'tabs.summaries', Icon: ChartNoAxesColumn, spot: 'resumos' },
   { route: 'more', label: 'tabs.more', Icon: Menu },
 ] as const;
 
@@ -18,7 +19,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
   const { color: colors, height, icon, radius, touchTarget, type } = useTheme().tokens;
   const selectedText = { fontWeight: type.tab.altWeight, fontFamily: type.tab.altFontFamily };
 
-  const items = TABS.map(({ route, label, Icon }) => {
+  const items = TABS.map(({ route, label, Icon, ...rest }) => {
     const target = state.routes.find(({ name }) => name === route);
     if (!target) return null;
     const { key } = target;
@@ -28,7 +29,8 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
       const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
       if (!selected && !event.defaultPrevented) navigateToTab(key);
     };
-    return (
+    const spot = 'spot' in rest ? rest.spot : undefined;
+    const item = (
       <Pressable
         key={route}
         role="tab"
@@ -47,28 +49,36 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
         </Text>
       </Pressable>
     );
+    return spot ? (
+      <SpotlightTarget key={route} id={spot}>
+        {item}
+      </SpotlightTarget>
+    ) : (
+      item
+    );
   });
 
   const register = (
-    <Pressable
-      key="register"
-      role="button"
-      aria-label={t('tabs.register')}
-      onPress={() => router.push('/transactions/new')}
-      style={({ pressed }) => [
-        styles.register,
-        {
-          width: height.registerButton,
-          height: height.registerButton,
-          borderRadius: radius.full,
-          marginTop: -height.registerRaise,
-          backgroundColor: colors.accent,
-        },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Plus size={icon.size} strokeWidth={icon.strokeWidth} color={colors.bg} />
-    </Pressable>
+    <SpotlightTarget key="register" id="registrar">
+      <Pressable
+        role="button"
+        aria-label={t('tabs.register')}
+        onPress={() => router.push('/transactions/new')}
+        style={({ pressed }) => [
+          styles.register,
+          {
+            width: height.registerButton,
+            height: height.registerButton,
+            borderRadius: radius.full,
+            marginTop: -height.registerRaise,
+            backgroundColor: colors.accent,
+          },
+          pressed && styles.pressed,
+        ]}
+      >
+        <Plus size={icon.size} strokeWidth={icon.strokeWidth} color={colors.bg} />
+      </Pressable>
+    </SpotlightTarget>
   );
 
   return (

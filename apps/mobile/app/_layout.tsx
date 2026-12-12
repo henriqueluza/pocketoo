@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
+import { TutorialOverlay, TutorialProvider } from '@/features/ajuda';
 import { ContainerProvider, createContainer, loadModules } from '@/shared/container';
 import { iniciarAppCheck, iniciarCrashlytics } from '@/shared/lib/firebase';
 import { I18nProvider } from '@/shared/lib/i18n';
+import { SpotlightProvider } from '@/shared/ui/spotlight';
 import { ThemeProvider, useAppFonts } from '@/shared/ui/theme';
 import { featureContext } from '../featureContext';
 
@@ -20,7 +22,12 @@ export default function RootLayout() {
     <I18nProvider>
       <ContainerProvider container={container}>
         <ThemeProvider>
-          <Stack screenOptions={{ headerShown: false }} />
+          <SpotlightProvider>
+            <TutorialProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+              <TutorialOverlay />
+            </TutorialProvider>
+          </SpotlightProvider>
         </ThemeProvider>
       </ContainerProvider>
     </I18nProvider>

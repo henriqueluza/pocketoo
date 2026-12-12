@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SpotlightTarget } from '@/shared/ui/spotlight';
 import { useTheme, type ThemeMode } from '@/shared/ui/theme';
 
 const MODES: readonly ThemeMode[] = ['personal', 'business'];
@@ -14,45 +15,49 @@ export function ModeToggle() {
   const { color, height, radius, type } = tokens;
 
   return (
-    <View
-      role="tablist"
-      aria-label={t('mode.label')}
-      style={[
-        styles.track,
-        { minHeight: height.toggle, borderRadius: radius.full, backgroundColor: color.surface },
-      ]}
-    >
-      {MODES.map((option) => {
-        const selected = option === mode;
-        const label = t(`mode.${option}`);
-        return (
-          <Pressable
-            key={option}
-            role="tab"
-            aria-selected={selected}
-            aria-label={label}
-            onPress={() => setMode(option)}
-            style={({ pressed }) => [
-              styles.segment,
-              { minHeight: height.toggle },
-              pressed && styles.pressed,
-            ]}
-          >
-            <View
-              style={[
-                styles.face,
-                { minHeight: height.toggleSegment, borderRadius: radius.full },
-                selected && { backgroundColor: color.accent },
+    <SpotlightTarget id="espacos">
+      <View
+        role="tablist"
+        aria-label={t('mode.label')}
+        style={[
+          styles.track,
+          { minHeight: height.toggle, borderRadius: radius.full, backgroundColor: color.surface },
+        ]}
+      >
+        {MODES.map((option) => {
+          const selected = option === mode;
+          const label = t(`mode.${option}`);
+          return (
+            <Pressable
+              key={option}
+              role="tab"
+              aria-selected={selected}
+              aria-label={label}
+              onPress={() => setMode(option)}
+              style={({ pressed }) => [
+                styles.segment,
+                { minHeight: height.toggle },
+                pressed && styles.pressed,
               ]}
             >
-              <Text style={[type.body, styles.text, { color: selected ? color.bg : color.muted }]}>
-                {label}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
+              <View
+                style={[
+                  styles.face,
+                  { minHeight: height.toggleSegment, borderRadius: radius.full },
+                  selected && { backgroundColor: color.accent },
+                ]}
+              >
+                <Text
+                  style={[type.body, styles.text, { color: selected ? color.bg : color.muted }]}
+                >
+                  {label}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </SpotlightTarget>
   );
 }
 

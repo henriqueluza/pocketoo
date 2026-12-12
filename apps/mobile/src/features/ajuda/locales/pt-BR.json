@@ -1,0 +1,33 @@
+{
+  "tutorial": {
+    "passo": "Passo {{current}} de {{total}}",
+    "proximo": "Próximo",
+    "concluir": "Concluir",
+    "pular": "Pular tutorial",
+    "passos": {
+      "espacos": "Aqui você troca entre <b>seu dinheiro</b> e o <b>da empresa</b>. As cores mudam para você saber onde está.",
+      "registrar": "Toque aqui para <b>registrar</b> um gasto. Escreva ou fale: “almoço 45 no pix”.",
+      "limites": "Os <b>limites</b> mostram quanto já foi de cada categoria. Eu aviso aos 80% e ao passar.",
+      "cartoes": "Em <b>Cartões</b> você vê a fatura e as parcelas de cada compra.",
+      "resumos": "Em <b>Resumos</b> está o balanço da semana e do mês."
+    }
+  },
+  "ajuda": {
+    "titulo": "Ajuda",
+    "voltar": "Voltar",
+    "convite": "Posso te mostrar o app de novo, do começo. Leva 2 minutos.",
+    "refazer": "Refazer o tutorial",
+    "secao": "Como funciona",
+    "suporte": "Falar com o suporte",
+    "temas": {
+      "registrar": {
+        "titulo": "Registrar por texto e por voz",
+        "texto": "Escreva “almoço 45 no pix” e pronto"
+      },
+      "limites": { "titulo": "Limites e alertas", "texto": "O aviso chega aos 80% e ao passar" },
+      "espacos": { "titulo": "Pessoal e empresa", "texto": "Quem pagou, quem deve e como acertar" },
+      "cartoes": { "titulo": "Cartão, fatura e parcelas", "texto": "Cada compra na fatura certa" },
+      "importar": { "titulo": "Importar uma planilha", "texto": "Do Excel para o app em 3 passos" }
+    }
+  }
+}
