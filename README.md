@@ -178,6 +178,12 @@ O layout raiz encontra o arquivo por `apps/mobile/featureContext.ts` (`require.c
 
 Já existem as pastas das features do ADR-0001 (`auth`, `workspaces`, `transactions`, `cards`, `recurring`, `debts`, `limits`, `quick-entry`, `onboarding`, `summaries`, `import`, `settings`) e `planos`, todas com módulo de registro vazio e sem textos.
 
+### Sessão e guarda de rota (`src/features/auth`)
+
+O layout raiz só renderiza as rotas depois que a sessão é conferida (`useSessao`); até lá, nada é mostrado. Sem sessão, `useGuardaDeSessao` leva qualquer rota fora de `auth/welcome` e `auth/sign-up` para `/auth/welcome`. A sessão vale com a conta do Firebase Auth **e** o registro `{ uid, provedor }` (sem token nem senha) na chave `pocketoo.sessao` do `expo-secure-store`, para o mesmo `uid` (`entrarComEmail`, `sair`, `observarSessao` em `storage/sessaoFirebase.ts`). `sair` encerra a sessão, apaga a chave `pocketoo.sessao` do `expo-secure-store` e termina e limpa a persistência offline do Firestore, para que o próximo usuário do aparelho não veja dados do anterior.
+
+A entrada é validada com zod em `model/credenciais.ts` (senha com no mínimo 8 caracteres). Os códigos de erro do Firebase viram motivos genéricos, que não revelam se um e-mail está cadastrado. O cadastro (tela 10) chega na #159 e o Google na #160.
+
 ### Rotas e barra inferior
 
 `apps/mobile/app/` tem uma rota para cada uma das 53 telas de `docs/design/telas/README.md`. Enquanto a tela não é construída, o arquivo só mostra o nome dela:
