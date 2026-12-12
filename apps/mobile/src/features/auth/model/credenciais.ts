@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
-export const SENHA_MINIMA = 8; // ADR-0001: e-mail e senha com mínimo de 8 caracteres.
-
 const email = z.email().max(254);
-const senha = z.string().min(SENHA_MINIMA).max(128);
+const senha = z.string().min(8).max(128); // ADR-0001: senha com mínimo de 8 caracteres.
 
 const entrada = z.object({ email, senha });
 
