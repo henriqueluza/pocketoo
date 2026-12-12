@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import RootLayout from '../../app/_layout';
@@ -24,6 +25,10 @@ jest.mock('expo-router', () => ({ Stack: () => mockSlot() }));
 const mockUseFonts = jest.fn<[boolean, Error | null], [object]>(() => [true, null]);
 jest.mock('expo-font', () => ({ useFonts: (files: object) => mockUseFonts(files) }));
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
+jest.mock('@/features/auth', () => ({
+  AppLock: ({ children }: { children: ReactNode }) => mockAppLock(children),
+}));
+const mockAppLock = jest.fn((children: ReactNode) => children);
 jest.mock('@/shared/lib/firebase', () => ({
   iniciarAppCheck: jest.fn(),
   iniciarCrashlytics: jest.fn(),
@@ -54,6 +59,12 @@ it('mostra as rotas mesmo se o carregamento das fontes falhar', async () => {
   mockUseFonts.mockReturnValueOnce([false, new Error('arquivo ausente')]);
   await render(<RootLayout />);
   expect(screen.getByText('Pocketoo no modo personal')).toBeOnTheScreen();
+});
+
+it('põe as rotas atrás do bloqueio do app', async () => {
+  mockSlot.mockReturnValue(<ChildRoute />);
+  await render(<RootLayout />);
+  expect(mockAppLock).toHaveBeenCalled();
 });
 
 it('liga o Crashlytics com o filtro uma vez ao carregar', () => {

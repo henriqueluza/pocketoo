@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { AppLock } from '@/features/auth';
 import { ContainerProvider, createContainer, loadModules } from '@/shared/container';
 import { iniciarAppCheck, iniciarCrashlytics } from '@/shared/lib/firebase';
 import { I18nProvider } from '@/shared/lib/i18n';
@@ -20,7 +21,9 @@ export default function RootLayout() {
     <I18nProvider>
       <ContainerProvider container={container}>
         <ThemeProvider>
-          <Stack screenOptions={{ headerShown: false }} />
+          <AppLock>
+            <Stack screenOptions={{ headerShown: false }} />
+          </AppLock>
         </ThemeProvider>
       </ContainerProvider>
     </I18nProvider>

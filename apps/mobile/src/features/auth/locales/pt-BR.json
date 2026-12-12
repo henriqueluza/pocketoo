@@ -1,1 +1,11 @@
-{}
+{
+  "unlock": {
+    "title": "Oi de novo",
+    "message": "Use a digital para abrir o Pocketoo.",
+    "prompt": "Abrir o Pocketoo",
+    "fingerprint": "Desbloquear com a digital",
+    "usePin": "Usar o PIN do celular",
+    "noDeviceLock": "Este celular está sem bloqueio de tela. Ative um PIN ou a digital nas configurações do celular para proteger seus dados.",
+    "proceed": "Continuar sem bloqueio"
+  }
+}
