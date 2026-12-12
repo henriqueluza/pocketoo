@@ -12,10 +12,13 @@ export function useAppLock(promptMessage: string) {
   const [covered, setCovered] = useState(AppState.currentState !== 'active');
   const backgroundSince = useRef<number | null>(null);
 
-  const unlock = useCallback(async () => {
-    const outcome = await authenticate(promptMessage);
-    if (outcome !== 'failed') setStatus(outcome);
-  }, [promptMessage]);
+  const unlock = useCallback(
+    () =>
+      authenticate(promptMessage).then((outcome) => {
+        if (outcome !== 'failed') setStatus(outcome);
+      }),
+    [promptMessage],
+  );
 
   const proceed = useCallback(() => {
     setStatus((current) => (current === 'noDeviceLock' ? 'unlocked' : current));

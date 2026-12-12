@@ -7,6 +7,10 @@ import { emptyScreen } from '@/shared/ui/screen';
 import { themes } from '@/shared/ui/theme';
 
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
+// O bloqueio do app tem teste próprio (features/auth); aqui as rotas aparecem direto.
+jest.mock('@/features/auth', () => ({
+  AppLock: ({ children }: { children: unknown }) => children,
+}));
 jest.mock('@/shared/lib/firebase', () => ({
   iniciarAppCheck: jest.fn(),
   iniciarCrashlytics: jest.fn(),
