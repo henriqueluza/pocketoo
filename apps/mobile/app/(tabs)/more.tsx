@@ -1,2 +1,3 @@
-import { emptyScreen } from '@/shared/ui/screen';
-export default emptyScreen('Mais');
+import { MaisRoute } from '@/features/mais';
+
+export default MaisRoute;

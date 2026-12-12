@@ -1,0 +1,25 @@
+{
+  "titulo": "Mais",
+  "conta": { "rotulo": "Conta de {{nome}}, {{email}}", "semNome": "Sua conta" },
+  "grupos": { "organizar": "Organizar", "app": "App", "privacidade": "Privacidade" },
+  "itens": {
+    "categorias": "Categorias",
+    "eventos": "Eventos da empresa",
+    "fixos": "Fixos e assinaturas",
+    "dividas": "Empréstimos e dívidas",
+    "importar": "Importar planilha",
+    "lembretes": "Lembretes e avisos",
+    "bloqueio": "Bloqueio por digital",
+    "ajuda": "Ajuda e tutorial",
+    "dados": "Seus dados",
+    "termos": "Termos e privacidade"
+  },
+  "valores": { "dados": "Exportar ou excluir" },
+  "sair": {
+    "acao": "Sair",
+    "titulo": "Sair da conta?",
+    "mensagem": "Você vai precisar entrar de novo para ver seus lançamentos.",
+    "cancelar": "Cancelar",
+    "confirmar": "Sair"
+  }
+}
