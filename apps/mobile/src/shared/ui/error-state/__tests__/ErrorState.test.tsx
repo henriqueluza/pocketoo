@@ -27,6 +27,13 @@ describe.each<ThemeMode>(['personal', 'business'])('ErrorState no modo %s', (mod
     expect(screen.getByTestId('mascote', { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it('o título é região viva polida, para o leitor de tela anunciar o erro', async () => {
+    await show();
+    expect(screen.getByRole('heading', { name: 'Não consegui carregar' }).props).toMatchObject({
+      accessibilityLiveRegion: 'polite',
+    });
+  });
+
   it('"Tentar de novo" é um botão com rótulo e dispara a nova tentativa', async () => {
     const onRetry = jest.fn();
     await show(undefined, onRetry);

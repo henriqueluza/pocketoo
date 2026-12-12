@@ -23,7 +23,7 @@ export interface SkeletonProps {
   readonly radius?: number;
 }
 
-/** Bloco de esqueleto (`.sk`). Pulsa devagar; com "reduzir movimento" fica parado. */
+/** Bloco de esqueleto (`.sk`). Use só dentro de `LoadingState`, que o esconde do leitor de tela. Pulsa devagar; com "reduzir movimento" fica parado. */
 export function Skeleton({ width = '100%', height, radius }: SkeletonProps) {
   const { color, radius: radii } = useTheme().tokens;
   const reduceMotion = useReduceMotion();

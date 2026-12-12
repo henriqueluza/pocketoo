@@ -16,7 +16,7 @@ export interface ErrorStateProps {
   readonly secondary?: { readonly label: string; readonly onPress: () => void };
 }
 
-/** Erro ao carregar (tela 52): mascote, texto e "Tentar de novo". Anunciado quando aparece. */
+/** Erro ao carregar (tela 52): mascote, texto e "Tentar de novo". O título é região viva (`polite`): o leitor de tela anuncia o erro ao aparecer. */
 export function ErrorState({
   title,
   message,
@@ -29,7 +29,11 @@ export function ErrorState({
   return (
     <View testID="error-state" style={styles.root}>
       <Mascote name={mascot} size={96} />
-      <Text role="heading" style={[type.question, styles.text, { color: color.text }]}>
+      <Text
+        role="heading"
+        accessibilityLiveRegion="polite"
+        style={[type.question, styles.text, { color: color.text }]}
+      >
         {title}
       </Text>
       <Text style={[type.support, styles.text, styles.message, { color: color.muted }]}>
