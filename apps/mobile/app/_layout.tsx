@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useGuardaDeSessao } from '@/features/auth';
 import { ContainerProvider, createContainer, loadModules } from '@/shared/container';
 import { iniciarAppCheck, iniciarCrashlytics } from '@/shared/lib/firebase';
 import { I18nProvider } from '@/shared/lib/i18n';
@@ -14,8 +15,11 @@ iniciarAppCheck();
 const container = createContainer(loadModules(featureContext));
 
 export default function RootLayout() {
-  // As rotas só desenham com as fontes prontas, para o texto não trocar de fonte na frente da usuária.
-  if (!useAppFonts()) return null;
+  // As rotas só desenham com as fontes prontas, para o texto não trocar de fonte na frente da usuária,
+  // e com a sessão conferida, para nenhuma tela aparecer antes da ida à tela 09.
+  const fontesProntas = useAppFonts();
+  const sessaoConferida = useGuardaDeSessao();
+  if (!fontesProntas || !sessaoConferida) return null;
   return (
     <I18nProvider>
       <ContainerProvider container={container}>

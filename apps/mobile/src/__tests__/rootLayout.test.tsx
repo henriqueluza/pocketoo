@@ -24,6 +24,8 @@ jest.mock('expo-router', () => ({ Stack: () => mockSlot() }));
 const mockUseFonts = jest.fn<[boolean, Error | null], [object]>(() => [true, null]);
 jest.mock('expo-font', () => ({ useFonts: (files: object) => mockUseFonts(files) }));
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
+const mockSessaoConferida = jest.fn(() => true);
+jest.mock('@/features/auth', () => ({ useGuardaDeSessao: () => mockSessaoConferida() }));
 jest.mock('@/shared/lib/firebase', () => ({
   iniciarAppCheck: jest.fn(),
   iniciarCrashlytics: jest.fn(),
@@ -54,6 +56,13 @@ it('mostra as rotas mesmo se o carregamento das fontes falhar', async () => {
   mockUseFonts.mockReturnValueOnce([false, new Error('arquivo ausente')]);
   await render(<RootLayout />);
   expect(screen.getByText('Pocketoo no modo personal')).toBeOnTheScreen();
+});
+
+it('segura as rotas até a sessão ser conferida', async () => {
+  mockSlot.mockReturnValue(<ChildRoute />);
+  mockSessaoConferida.mockReturnValueOnce(false);
+  await render(<RootLayout />);
+  expect(screen.queryByText(/Pocketoo/)).not.toBeOnTheScreen();
 });
 
 it('liga o Crashlytics com o filtro uma vez ao carregar', () => {

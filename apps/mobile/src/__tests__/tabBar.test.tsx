@@ -6,6 +6,8 @@ import RootLayout from '../../app/_layout';
 import { emptyScreen } from '@/shared/ui/screen';
 import { themes } from '@/shared/ui/theme';
 
+// Sessão aberta: a ida à tela 09 sem sessão tem teste próprio (guardaDeSessao.test.tsx).
+jest.mock('@/features/auth', () => ({ useGuardaDeSessao: () => true }));
 jest.mock('../../featureContext', () => jest.requireActual('./featureContextForJest'));
 jest.mock('@/shared/lib/firebase', () => ({
   iniciarAppCheck: jest.fn(),
